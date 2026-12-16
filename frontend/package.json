@@ -11,8 +11,11 @@
     "gen:api": "openapi-typescript ./schema.json -o ./src/api/schema.d.ts"
   },
   "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "axios": "^1.7.9",
     "pinia": "^2.3.0",
+    "shadcn-vue": "^2.9.0",
+    "tailwindcss": "^4.3.5",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0"
   },

@@ -1,9 +1,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import Alert from '@/components/ui/Alert.vue'
+import Button from '@/components/ui/Button.vue'
+import Card from '@/components/ui/Card.vue'
+import CardContent from '@/components/ui/CardContent.vue'
+import CardDescription from '@/components/ui/CardDescription.vue'
+import CardHeader from '@/components/ui/CardHeader.vue'
+import CardTitle from '@/components/ui/CardTitle.vue'
+import Checkbox from '@/components/ui/Checkbox.vue'
+import Input from '@/components/ui/Input.vue'
+import { useToast } from '@/components/ui/toast'
+import { extractApiErrorMessage } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
+const { toast } = useToast()
 const auth = useAuthStore()
 
 const fullName = ref('')
@@ -30,10 +42,14 @@ async function handleSubmit() {
       re_password: rePassword.value,
       is_teacher: isTeacher.value,
     })
+    toast({
+      variant: 'success',
+      title: 'Account created',
+      description: 'You can now sign in with your new account.',
+    })
     await router.push({ name: 'login' })
   } catch (err: unknown) {
-    errorMessage.value = 'Could not create account. Please check your details.'
-    console.error(err)
+    errorMessage.value = extractApiErrorMessage(err, 'Could not create account.')
   } finally {
     loading.value = false
   }
@@ -41,48 +57,79 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <main class="auth-container">
-    <section class="auth-card">
-      <h1>Create account</h1>
-      <p class="subtitle">Quản Lý Đồ Án</p>
+  <main class="min-h-screen grid place-items-center bg-muted/40 p-4">
+    <Card class="w-full max-w-md">
+      <CardHeader>
+        <CardTitle class="text-2xl">Create account</CardTitle>
+        <CardDescription>Quản Lý Đồ Án</CardDescription>
+      </CardHeader>
 
-      <form @submit.prevent="handleSubmit" class="form">
-        <label>
-          <span>Full name</span>
-          <input v-model="fullName" type="text" required />
-        </label>
+      <CardContent>
+        <form class="space-y-4" @submit.prevent="handleSubmit">
+          <div class="space-y-1.5">
+            <label for="signup-name" class="text-sm font-medium">Full name</label>
+            <Input id="signup-name" v-model="fullName" placeholder="Nguyen Van A" required />
+          </div>
 
-        <label>
-          <span>Email</span>
-          <input v-model="email" type="email" required autocomplete="email" />
-        </label>
+          <div class="space-y-1.5">
+            <label for="signup-email" class="text-sm font-medium">Email</label>
+            <Input
+              id="signup-email"
+              v-model="email"
+              type="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+              required
+            />
+          </div>
 
-        <label>
-          <span>Password</span>
-          <input v-model="password" type="password" minlength="8" required />
-        </label>
+          <div class="space-y-1.5">
+            <label for="signup-password" class="text-sm font-medium">Password</label>
+            <Input
+              id="signup-password"
+              v-model="password"
+              type="password"
+              minlength="8"
+              autocomplete="new-password"
+              required
+            />
+          </div>
 
-        <label>
-          <span>Confirm password</span>
-          <input v-model="rePassword" type="password" minlength="8" required />
-        </label>
+          <div class="space-y-1.5">
+            <label for="signup-repassword" class="text-sm font-medium">Confirm password</label>
+            <Input
+              id="signup-repassword"
+              v-model="rePassword"
+              type="password"
+              minlength="8"
+              autocomplete="new-password"
+              required
+            />
+          </div>
 
-        <label class="checkbox">
-          <input v-model="isTeacher" type="checkbox" />
-          <span>Register as teacher</span>
-        </label>
+          <div class="flex items-center gap-2">
+            <Checkbox id="signup-teacher" v-model="isTeacher" />
+            <label for="signup-teacher" class="text-sm font-medium cursor-pointer">
+              Register as teacher
+            </label>
+          </div>
 
-        <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
+          <Alert v-if="errorMessage" variant="destructive">
+            {{ errorMessage }}
+          </Alert>
 
-        <button type="submit" :disabled="loading">
-          {{ loading ? 'Creating account...' : 'Sign up' }}
-        </button>
-      </form>
+          <Button type="submit" class="w-full" :loading="loading">
+            {{ loading ? 'Creating account...' : 'Sign up' }}
+          </Button>
+        </form>
 
-      <p class="footer-link">
-        Already have an account?
-        <router-link :to="{ name: 'login' }">Sign in</router-link>
-      </p>
-    </section>
+        <p class="mt-5 text-center text-sm text-muted-foreground">
+          Already have an account?
+          <router-link :to="{ name: 'login' }" class="font-medium text-foreground underline">
+            Sign in
+          </router-link>
+        </p>
+      </CardContent>
+    </Card>
   </main>
 </template>

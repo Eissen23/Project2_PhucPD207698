@@ -1,9 +1,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import Alert from '@/components/ui/Alert.vue'
+import Button from '@/components/ui/Button.vue'
+import Card from '@/components/ui/Card.vue'
+import CardContent from '@/components/ui/CardContent.vue'
+import CardDescription from '@/components/ui/CardDescription.vue'
+import CardHeader from '@/components/ui/CardHeader.vue'
+import CardTitle from '@/components/ui/CardTitle.vue'
+import Input from '@/components/ui/Input.vue'
+import { useToast } from '@/components/ui/toast'
+import { extractApiErrorMessage } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 
+const route = useRoute()
 const router = useRouter()
+const { toast } = useToast()
 const auth = useAuthStore()
 
 const email = ref('')
@@ -16,10 +28,15 @@ async function handleSubmit() {
   loading.value = true
   try {
     await auth.login({ email: email.value, password: password.value })
-    await router.push({ name: 'dashboard' })
+    toast({
+      variant: 'success',
+      title: 'Signed in',
+      description: `Welcome back, ${auth.user?.full_name ?? 'user'}!`,
+    })
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+    await router.push(redirect)
   } catch (err: unknown) {
-    errorMessage.value = 'Invalid email or password.'
-    console.error(err)
+    errorMessage.value = extractApiErrorMessage(err, 'Invalid email or password.')
   } finally {
     loading.value = false
   }
@@ -27,33 +44,54 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <main class="auth-container">
-    <section class="auth-card">
-      <h1>Sign in</h1>
-      <p class="subtitle">Quản Lý Đồ Án</p>
+  <main class="min-h-screen grid place-items-center bg-muted/40 p-4">
+    <Card class="w-full max-w-md">
+      <CardHeader>
+        <CardTitle class="text-2xl">Sign in</CardTitle>
+        <CardDescription>Quản Lý Đồ Án</CardDescription>
+      </CardHeader>
 
-      <form @submit.prevent="handleSubmit" class="form">
-        <label>
-          <span>Email</span>
-          <input v-model="email" type="email" required autocomplete="email" />
-        </label>
+      <CardContent>
+        <form class="space-y-4" @submit.prevent="handleSubmit">
+          <div class="space-y-1.5">
+            <label for="login-email" class="text-sm font-medium">Email</label>
+            <Input
+              id="login-email"
+              v-model="email"
+              type="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+              required
+            />
+          </div>
 
-        <label>
-          <span>Password</span>
-          <input v-model="password" type="password" required autocomplete="current-password" />
-        </label>
+          <div class="space-y-1.5">
+            <label for="login-password" class="text-sm font-medium">Password</label>
+            <Input
+              id="login-password"
+              v-model="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
 
-        <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
+          <Alert v-if="errorMessage" variant="destructive">
+            {{ errorMessage }}
+          </Alert>
 
-        <button type="submit" :disabled="loading">
-          {{ loading ? 'Signing in...' : 'Sign in' }}
-        </button>
-      </form>
+          <Button type="submit" class="w-full" :loading="loading">
+            {{ loading ? 'Signing in...' : 'Sign in' }}
+          </Button>
+        </form>
 
-      <p class="footer-link">
-        Don't have an account?
-        <router-link :to="{ name: 'signup' }">Sign up</router-link>
-      </p>
-    </section>
+        <p class="mt-5 text-center text-sm text-muted-foreground">
+          Don't have an account?
+          <router-link :to="{ name: 'signup' }" class="font-medium text-foreground underline">
+            Sign up
+          </router-link>
+        </p>
+      </CardContent>
+    </Card>
   </main>
 </template>
