@@ -22,7 +22,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-^&-6n^1-v(!7z3o-q0f628!e%^ws^$r)!(4^2rq_gxv&m5y7tc'
+SECRET_KEY = os.environ.get(
+    'DJANGO_SECRET_KEY',
+    'django-insecure-^&-6n^1-v(!7z3o-q0f628!e%^ws^$r)!(4^2rq_gxv&m5y7tc',
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -91,11 +94,11 @@ WSGI_APPLICATION = 'quanlydoan.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME' : 'quanlydoan_pg',
-        'HOST': 'localhost',
-        'PORT': '5432',
-        'USER': 'postgres',
-        'PASSWORD': 'DucPhuc2@',
+        'NAME': os.environ.get('DB_NAME', 'quanlydoan_pg'),
+        'HOST': os.environ.get('DB_HOST', 'localhost'),
+        'PORT': os.environ.get('DB_PORT', '5432'),
+        'USER': os.environ.get('DB_USER', 'postgres'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', 'DucPhuc2'),
     }
 }
 
@@ -160,11 +163,11 @@ SPECTACULAR_SETTINGS = {
 # email set up for django
 # USING SMTP PROTOCOL FOR AUTHENTICATION
 
-EMAIL_BACKEND  = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = '587'
-EMAIL_HOST_USER = 'tserverside@gmail.com'
-EMAIL_HOST_PASSWORD = 'xx`5aO]-ZuJBqyRh'
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_PORT = os.environ.get('EMAIL_PORT', '587')
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'tserverside@gmail.com')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', 'xx`5aO]-ZuJBqyRh')
 EMAIL_USE_TLS = True
 
 
