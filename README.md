@@ -1,137 +1,159 @@
-# Project2_PhucPD207698 Setup Django - React project
+# Project2_PhucPD207698 — Hệ thống Quản lý Đồ án (`quanlydoan`)
 
-### 1. Đi tới thư mục muốn sử dụng 
-Sử dụng câu lệnh tạo môi trường ảo
-		```py -m venv <tên mt ảo>```
-Với các dependencies như sau:
-Nó sẽ tạo ra mội thư mục chứa môi trường ào 
-### 2. Kích hoạt môi trường ảo
-- ==lưu ý== : đới với người dùng Window 11 thì cần phải set up thêm bước này
-	- Khởi chạy terminal mặc định (powershell) sử dụng oftion "Run as administrator"
-	- Chèn câu lệnh ```Set-ExecutionPolicy RemoteSigned```
-Sau đó chạy file .ps1 để kích hoạt
-		```<tên máy ảo>\Scripts\Activate.ps1```
-### 3. Cài Django vào môi trường ảo
-  ```py -m pip install Django```
-### 4. Cài interpreter cho python project
+Ứng dụng web quản lý đồ án / quản lý đào tạo sử dụng **Django REST Framework** (backend) và **Vue 3 + TypeScript + Vite** (frontend).
 
+---
 
-# Cho React
-### 1. Tạo app riêng cho react để đảm nhận sau đó di chuyển vào app
-### 2. Tạo các folder 
-	src
-		components
-	static
-		frontend
-		css
-		images
-	tempates
-### 3. Viết ```npm init -y```
-### 4. sử dụng npm install tải các package sau cùng flag
-- webpack webpack-cli --save-dev
-- @babel/core babel-loader @babel/preset-env @babel/preset-react --save-dev
-- react react-dom --save-dev
-- npm install @material-ui/core --force
-- @babel/plugin-proposal-class-properties --force
-- npm install react-router-dom --legacy-peer-deps
-- npm install @material-ui/icons --legacy-peer-deps
-### 5. Babel.config.json
-Trong frontend app tạo thư mục trên
-Copy code này vào
+## Công nghệ sử dụng
 
-````babel.config.json
-{
-  "presets": [
-    [
-      "@babel/preset-env",
-      {
-        "targets": {
-          "node": "10"
-        }
-      }
-    ],
-    "@babel/preset-react"
-  ],
-  "plugins": ["@babel/plugin-proposal-class-properties"]
-}
-````
+### Backend
+- **Python / Django** (`Django==6.1.4`)
+- **Django REST Framework** (`djangorestframework==3.18.3`)
+- **Authentication**: `dj-rest-auth`, `djangorestframework_simplejwt` (JWT & Cookie Auth)
+- **API Docs**: `drf-spectacular` (OpenAPI 3, Swagger UI, ReDoc)
+- **Database**: PostgreSQL (`psycopg==3.3.10`)
 
-### 6. webpack.config.js
-Trong folder frontend
-```webpack
-const path = require("path");
-const webpack = require("webpack");
+### Frontend (`frontend/`)
+- **Vue 3** + **TypeScript** + **Vite**
+- **UI & Styling**: Tailwind CSS v4 (`@tailwindcss/vite`), `shadcn-vue`
+- **State & Routing**: Pinia, Vue Router
+- **HTTP & API Types**: Axios, `openapi-typescript`
 
-module.exports = {
-  entry: "./src/index.js",
-  output: {
-    path: path.resolve(__dirname, "./static/frontend"),
-    filename: "[name].js",
-  },
-  module: {
-    rules: [
-      {
-        test: /\.js$/,
-        exclude: /node_modules/,
-        use: {
-          loader: "babel-loader",
-        },
-      },
-    ],
-  },
-  optimization: {
-    minimize: true,
-  },
-  plugins: [
-    new webpack.DefinePlugin({
-      "process.env": {
-        // This has effect on the react lib size
-        NODE_ENV: JSON.stringify("production"),
-      },
-    }),
-  ],
-};
+---
+
+## Cấu trúc thư mục
+
+```text
+DjangoTest/
+├── quanlydoan/        # Cấu hình chính của Django (settings.py, urls.py)
+├── authentication/    # Quản lý tài khoản, sinh viên, giảng viên, lớp học & lệnh seed
+├── teach_subject/     # Quản lý môn học và phân công giảng dạy
+├── group/             # Quản lý nhóm đồ án, thành viên và công việc (tasks)
+├── meetings/          # Quản lý lịch họp và báo cáo tiến độ
+├── common/            # Middleware, base models, serializers và responses dùng chung
+├── frontend/          # Ứng dụng SPA (Vue 3 + TypeScript + Vite)
+├── templates/         # Django templates
+├── static/            # Static files
+├── manage.py
+└── requirement.txt    # Danh sách package Python
 ```
 
-### 7. Trong package.json 
-```package
-"scripts":{
-	"dev": "webpack --mode development --watch",
-	"build": "webpach --mode production"
-}
+---
+
+## Hướng dẫn cài đặt & chạy dự án
+
+### 1. Cài đặt Backend (Django)
+
+#### Bước 1: Tạo và kích hoạt môi trường ảo
+Mở terminal tại thư mục gốc của dự án và chạy:
+
+```bash
+py -m venv .venv
 ```
 
-# React integration
+> **Lưu ý cho người dùng Windows 11 (PowerShell):**  
+> Nếu gặp lỗi không chạy được script kích hoạt môi trường ảo, hãy mở PowerShell với quyền **Run as administrator** và chạy:
+> ```powershell
+> Set-ExecutionPolicy RemoteSigned
+> ```
 
-# Routing system
-Trong file js của homepage sử dụng thư viện react-router-dom
+Kích hoạt môi trường ảo:
+- **Windows (PowerShell):**
+  ```powershell
+  .\.venv\Scripts\Activate.ps1
+  ```
+- **macOS / Linux:**
+  ```bash
+  source .venv/bin/activate
+  ```
+
+#### Bước 2: Cài đặt các thư viện Python
+```bash
+pip install -r requirement.txt
 ```
-import {BrowserRouter as Router, Switch, Route, Link, Redirect} from "react-router-dom"
+
+#### Bước 3: Cấu hình cơ sở dữ liệu (PostgreSQL) & biến môi trường
+Dự án sử dụng PostgreSQL. Đảm bảo PostgreSQL đang chạy và tạo database tương ứng (mặc định là `quanlydoan_pg`). Có thể cấu hình thông qua các biến môi trường sau (nếu không đặt, hệ thống sẽ dùng giá trị mặc định trong `quanlydoan/settings.py`):
+
+| Biến môi trường | Mô tả | Mặc định |
+| --- | --- | --- |
+| `DB_NAME` | Tên database PostgreSQL | `quanlydoan_pg` |
+| `DB_HOST` | Host database | `localhost` |
+| `DB_PORT` | Cổng database | `5432` |
+| `DB_USER` | Tên người dùng PostgreSQL | `postgres` |
+| `DB_PASSWORD` | Mật khẩu PostgreSQL | *(xem `settings.py`)* |
+| `DJANGO_SECRET_KEY` | Secret key của Django | *(dev key mặc định)* |
+| `EMAIL_HOST` | SMTP host | `smtp.gmail.com` |
+| `EMAIL_PORT` | SMTP port | `587` |
+| `EMAIL_HOST_USER` | Email gửi thông báo | *(xem `settings.py`)* |
+| `EMAIL_HOST_PASSWORD` | Mật khẩu ứng dụng email | *(xem `settings.py`)* |
+
+#### Bước 4: Chạy migration
+```bash
+py manage.py migrate
 ```
-Ở phần  render>return statement:
+
+#### Bước 5: Tạo dữ liệu mẫu (Tùy chọn)
+Lệnh `seed` sẽ tạo sẵn các tài khoản mẫu và bản ghi khởi tạo cho các model:
+
+```bash
+py manage.py seed
 ```
-return (
-	<Router>
-		<Switch>
-			<Route exact path='/' ><p>Blah blah homepage</p></Route>
-			<Route path='/another' component= {AnotherComponent}><p>Blah blah another</p></Route>
-		</Switch>
-	</Router>
-)
+*(Có thể truyền `--password <mat_khau>` để đổi mật khẩu; mặc định là `Admin@12345`)*
+
+Các tài khoản mặc định được tạo:
+- Superadmin: `superadmin@example.com`
+- Admin: `admin@example.com`
+- Teacher: `teacher@example.com`
+- Student: `student@example.com`
+
+#### Bước 6: Khởi chạy server Backend
+```bash
+py manage.py runserver
 ```
-__Lưu ý__: 
-	- sau mỗi lần thêm path vào React thì sẽ cần phải thêm path vào Django tương ứng
-	- Route của react sẽ đọc các Route component từ trên xuống theo path và cần phải cẩn thận ở đó. Vì router của react chỉ chọn routing cái nó đọc đc đầu tiên: giả sử không có exact trong code trên, nếu ta theo đường dẫn '/another' thì cho dù xâu khác hoàn toàn, react vẫ sẽ render component có path = '/' vì 'another' cũng có 1 đoạn như vậy nên nó sẽ render nó. Vì thế cần phải lưu tâm và sử dụng exact nếu cần.
+Backend sẽ chạy tại `http://127.0.0.1:8000`.
 
-Ở urls.py ta thêm các đường urls vào 
+---
 
-#### Update:
-Phần code trên chỉ có đước sử dụng cho React v5 trở về trc  nhưng giờ cần phải convert sang V6
-[reactjs - Attempted import error: 'Switch' is not exported from 'react-router-dom' - Stack Overflow](https://stackoverflow.com/questions/63124161/attempted-import-error-switch-is-not-exported-from-react-router-dom)
+### 2. Cài đặt Frontend (Vue 3 + Vite)
 
-# USED API 
-  Hust logo [hust-logo-official_.3m.jpeg (787×1184) (storage.googleapis.com)](https://storage.googleapis.com/hust-files/5807675312963584/images/hust-logo-official_.3m.jpeg)
+Mở một terminal mới, di chuyển vào thư mục `frontend`:
 
+```bash
+cd frontend
+```
 
-  project.urls.py
-    app.urls.py
+Cài đặt dependencies (dự án dùng `pnpm` với `pnpm-lock.yaml`):
+
+```bash
+pnpm install
+```
+
+Chạy dev server:
+
+```bash
+pnpm dev
+```
+
+Frontend sẽ chạy tại `http://localhost:5173`. Vite đã cấu hình proxy tự động chuyển tiếp các request `/auth`, `/token`, `/teacher_subjects`, `/meetings`, `/groups`, và `/api` sang backend tại `http://127.0.0.1:8000`.
+
+#### Các lệnh hữu ích khác trong `frontend/`
+- `pnpm build`: Kiểm tra type (`vue-tsc -b`) và build production (`vite build`)
+- `pnpm typecheck`: Kiểm tra lỗi TypeScript
+- `pnpm preview`: Xem trước bản build production
+- `pnpm gen:api`: Sinh TypeScript types từ `frontend/schema.json` ra `src/api/schema.d.ts`
+
+---
+
+## API & Tài liệu hệ thống
+
+Sau khi chạy backend (`http://127.0.0.1:8000`), có thể truy cập các đường dẫn chính sau:
+
+- **Django Admin**: `/admin/`
+- **Authentication**: `/auth/user/` và `/token/`
+- **Môn học & Giảng dạy**: `/teacher_subjects/`
+- **Nhóm đồ án**: `/groups/`
+- **Lịch họp & Báo cáo**: `/meetings/`
+- **OpenAPI Schema**: `/api/schema/`
+- **Swagger UI**: `/api/schema/swagger-ui/`
+- **ReDoc**: `/api/schema/redoc/`
