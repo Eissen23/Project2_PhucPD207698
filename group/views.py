@@ -1,130 +1,220 @@
-from rest_framework.response import Response
+from django.db.models import Q
+from rest_framework import status
 from rest_framework.views import APIView
-from rest_framework import status, serializers
-import traceback
 
-from authentication.models import Students
+from authentication.models import Students, Teachers
 from common.responses import ApiResponse
-from group.models import StudentGroups, GroupMembers
-from group.serializers import GroupMembersSerializer, StudentGroupsSerializer
-from teach_subject.models import Teachers, TeacherSubjects
-from teach_subject.serializers import TeacherSubjectSerializer
+from group.models import GroupMembers, ProjectTask, StudentGroups
+from group.serializers import (
+    GroupMembersSerializer,
+    ProjectTaskSerializer,
+    StudentGroupsSerializer,
+)
 
 
-# Create your views here.
+def _user_can_access_group(user, group):
+    if user.is_teacher:
+        if group.teacher_subject is None:
+            return group.created_by_id == user.id
+        teacher = Teachers.objects.filter(user_account=user).first()
+        if teacher is None:
+            return False
+        return group.teacher_subject.teacher_id == teacher.id
+
+    student = Students.objects.filter(user_account=user).first()
+    if student is None:
+        return False
+    return GroupMembers.objects.filter(group=group, student=student).exists()
+
+
 class GroupMembersView(APIView):
     serializer_class = GroupMembersSerializer
 
+    def get(self, request):
+        group_id = request.query_params.get('group_id')
+        queryset = GroupMembers.objects.select_related('group', 'student')
+
+        if group_id:
+            group = StudentGroups.objects.filter(id=group_id).first()
+            if group is None:
+                return ApiResponse.error('Student group not found', status_code=status.HTTP_404_NOT_FOUND)
+            if not _user_can_access_group(request.user, group):
+                return ApiResponse.error('User does not have necessary permission', status_code=status.HTTP_403_FORBIDDEN)
+            queryset = queryset.filter(group=group)
+        elif request.user.is_teacher:
+            teacher = Teachers.objects.filter(user_account=request.user).first()
+            if teacher is None:
+                return ApiResponse.error('Teacher profile not found', status_code=status.HTTP_404_NOT_FOUND)
+            queryset = queryset.filter(group__teacher_subject__teacher=teacher)
+        else:
+            student = Students.objects.filter(user_account=request.user).first()
+            if student is None:
+                return ApiResponse.error('Student profile not found', status_code=status.HTTP_404_NOT_FOUND)
+            queryset = queryset.filter(student=student)
+
+        serializer = self.serializer_class(queryset, many=True)
+        return ApiResponse.success(data=serializer.data)
+
     def post(self, request):
-        try:
+        if not request.user.is_teacher:
+            return ApiResponse.error(
+                'User does not have necessary permission',
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
 
-            user = request.user
+        serializer = self.serializer_class(data=request.data)
+        if not serializer.is_valid():
+            return ApiResponse.error(
+                'Invalid group member data',
+                status_code=status.HTTP_400_BAD_REQUEST,
+                errors=serializer.errors,
+            )
 
-            if not user.is_teacher:
-                return Response({'error': 'User does not have necessary permission'}, status=status.HTTP_403_FORBIDDEN)
+        group = serializer.validated_data['group']
+        student = serializer.validated_data['student']
+        group_member, created = GroupMembers.objects.get_or_create(group=group, student=student)
 
-            serializer = self.serializer_class(data=request.data)
-            if serializer.is_valid():
-
-                student_id = serializer.data.get('student_id')
-                student = Students.objects.get(id=student_id)
-
-                if student is None:
-                    raise serializers.ValidationError({'error': 'Student not found'})
-
-                student_group_id = serializer.data.get('group_id')
-                group = StudentGroups.objects.get(id=student_group_id)
-
-                if group is None:
-                    raise serializers.ValidationError({'error': 'Student group not found'})
-
-                group_member = GroupMembers(student_id=student_id, group_id=student_group_id)
-                group_member.save()
-
-                return ApiResponse.success(GroupMembersSerializer(group_member).data)
-
-            return Response({'error': 'Something went wrong'}, status=status.HTTP_400_BAD_REQUEST)
-
-        except RuntimeError:
-            traceback.print_exc()
-            return Response({'error': 'Some exeption happened'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-
+        return ApiResponse.success(
+            data=self.serializer_class(group_member).data,
+            message='Member added to group' if created else 'Member already in group',
+            status_code=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
 
 
 class StudentGroupsView(APIView):
     serializer_class = StudentGroupsSerializer
 
     def post(self, request):
-        try:
-            user = request.user
+        if not request.user.is_teacher:
+            return ApiResponse.error(
+                'User does not have necessary permission',
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
 
-            if not user.is_teacher:
-                return Response({'error': 'User does not have necessary permission'}, status=status.HTTP_403_FORBIDDEN)
+        serializer = self.serializer_class(data=request.data)
+        if not serializer.is_valid():
+            return ApiResponse.error(
+                'Invalid student group data',
+                status_code=status.HTTP_400_BAD_REQUEST,
+                errors=serializer.errors,
+            )
 
-            serializer = self.serializer_class(data=request.data)
-            if serializer.is_valid():
-                term = serializer.data.get('term')
-                group_name = serializer.data.get('group_name')
-                teacher_id = serializer.data.get('teacher_id')
+        teacher_subject = serializer.validated_data.get('teacher_subject')
+        if teacher_subject is not None:
+            teacher = Teachers.objects.filter(user_account=request.user).first()
+            if teacher is None or teacher_subject.teacher_id != teacher.id:
+                return ApiResponse.error(
+                    'Teacher subject does not belong to current teacher',
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
 
-                student_group = StudentGroups(term=term, group_name=group_name, lead_teacher=teacher_id)
-                student_group.save()
+        student_group = serializer.save()
+        return ApiResponse.success(
+            data=self.serializer_class(student_group).data,
+            message='Successfully added student group',
+            status_code=status.HTTP_201_CREATED,
+        )
 
-                return ApiResponse.success(data=self.serializer_class(student_group).data,
-                                           message="Successfully added student group")
+    def get(self, request):
+        user = request.user
+        group_id = request.query_params.get('group_id')
 
-            return Response({'error': 'Something went wrong'}, status=status.HTTP_400_BAD_REQUEST)
+        if group_id:
+            student_group = StudentGroups.objects.filter(id=group_id).first()
+            if student_group is None:
+                return ApiResponse.error('Student group not found', status_code=status.HTTP_404_NOT_FOUND)
+            if not _user_can_access_group(user, student_group):
+                return ApiResponse.error(
+                    'User does not have necessary permission',
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
+            return ApiResponse.success(data=self.serializer_class(student_group).data)
 
-        except RuntimeError:
-            traceback.print_exc()
-            return Response({'error': 'Some exeption happened'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        if user.is_teacher:
+            teacher = Teachers.objects.filter(user_account=user).first()
+            if teacher is None:
+                return ApiResponse.error('Teacher profile not found', status_code=status.HTTP_404_NOT_FOUND)
+            groups = StudentGroups.objects.filter(
+                Q(teacher_subject__teacher=teacher) | Q(teacher_subject__isnull=True, created_by=user)
+            ).distinct()
+        else:
+            student = Students.objects.filter(user_account=user).first()
+            if student is None:
+                return ApiResponse.error('Student profile not found', status_code=status.HTTP_404_NOT_FOUND)
+            groups = StudentGroups.objects.filter(groupmembers__student=student).distinct()
 
-    # get the list of project group for each the student and teacher
-    def get(self,
-            request,
-            format=None):
-        try:
-            user = request.user
+        return ApiResponse.success(data=self.serializer_class(groups, many=True).data)
 
-            group_id = request.query_params.get('group_id')
-            project_group = []
 
-            # for the teacher side
-            if user.is_teacher:
-                teacher_id = Teachers.objects.get(user_id=user.id).id
+class ProjectTaskView(APIView):
+    serializer_class = ProjectTaskSerializer
 
-                if group_id is None:
+    def get(self, request):
+        student_group_id = request.query_params.get('student_group')
+        tasks = ProjectTask.objects.all()
 
-                    teacher_subject = TeacherSubjectSerializer(
-                        data=TeacherSubjects.objects.order_by('subject_id').filter(teacher_id=teacher_id),
-                        many=True
-                    )
+        if student_group_id:
+            group = StudentGroups.objects.filter(id=student_group_id).first()
+            if group is None:
+                return ApiResponse.error('Student group not found', status_code=status.HTTP_404_NOT_FOUND)
+            if not _user_can_access_group(request.user, group):
+                return ApiResponse.error('User does not have necessary permission', status_code=status.HTTP_403_FORBIDDEN)
+            tasks = tasks.filter(student_group=group)
+        elif request.user.is_teacher:
+            teacher = Teachers.objects.filter(user_account=request.user).first()
+            if teacher is None:
+                return ApiResponse.error('Teacher profile not found', status_code=status.HTTP_404_NOT_FOUND)
+            tasks = tasks.filter(student_group__teacher_subject__teacher=teacher)
+        else:
+            student = Students.objects.filter(user_account=request.user).first()
+            if student is None:
+                return ApiResponse.error('Student profile not found', status_code=status.HTTP_404_NOT_FOUND)
+            tasks = tasks.filter(student_group__groupmembers__student=student).distinct()
 
-                    teacher_subject.is_valid()
-                    for subject in teacher_subject.data:
-                        student_group = StudentGroups.objects.get(lead_teacher=subject.get('lead_teacher'))
-                        project_group.append(self.serializer_class(student_group).data)
+        return ApiResponse.success(data=self.serializer_class(tasks, many=True).data)
 
-                    return Response({'student_groups': project_group}, status=status.HTTP_200_OK)
+    def post(self, request):
+        serializer = self.serializer_class(data=request.data)
+        if not serializer.is_valid():
+            return ApiResponse.error(
+                'Invalid task data',
+                status_code=status.HTTP_400_BAD_REQUEST,
+                errors=serializer.errors,
+            )
 
-            else:
-                student_id = Students.objects.get(user_id=user.id).id
+        group = serializer.validated_data['student_group']
+        if not _user_can_access_group(request.user, group):
+            return ApiResponse.error('User does not have necessary permission', status_code=status.HTTP_403_FORBIDDEN)
 
-                if not group_id:
-                    group_member = GroupMembers.objects.filter(student_id=student_id)
-                    group_member = GroupMembersSerializer(data=group_member, many=True)
+        task = serializer.save()
+        return ApiResponse.success(
+            data=self.serializer_class(task).data,
+            message='Task created successfully',
+            status_code=status.HTTP_201_CREATED,
+        )
 
-                    group_member.is_valid()
-                    for group in group_member.data:
-                        project_group.append(self.serializer_class(
-                            StudentGroups.objects.get(
-                                id=group.get('group_id'))
-                        ).data)
+    def patch(self, request):
+        task_id = request.data.get('id') or request.query_params.get('task_id')
+        if not task_id:
+            return ApiResponse.error('Task id is required', status_code=status.HTTP_400_BAD_REQUEST)
 
-                    return ApiResponse.success( project_group, status_code=status.HTTP_200_OK)
+        task = ProjectTask.objects.filter(id=task_id).first()
+        if task is None:
+            return ApiResponse.error('Task not found', status_code=status.HTTP_404_NOT_FOUND)
 
-        except RuntimeError:
-            traceback.print_exc()
-            return ApiResponse.error('Some exeption happened', status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        if not _user_can_access_group(request.user, task.student_group):
+            return ApiResponse.error('User does not have necessary permission', status_code=status.HTTP_403_FORBIDDEN)
+
+        serializer = self.serializer_class(task, data=request.data, partial=True)
+        if not serializer.is_valid():
+            return ApiResponse.error(
+                'Invalid task data',
+                status_code=status.HTTP_400_BAD_REQUEST,
+                errors=serializer.errors,
+            )
+
+        updated_task = serializer.save()
+        return ApiResponse.success(
+            data=self.serializer_class(updated_task).data,
+            message='Task updated successfully',
+        )

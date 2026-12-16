@@ -14,6 +14,7 @@ class UserAccount(AbstractBaseUser, PermissionsMixin, Auditable):
     email = models.EmailField( max_length=254, unique= True )
     full_name = models.CharField(max_length=254)
     is_active = models.BooleanField(default= True)
+    is_staff = models.BooleanField(default=False)
     is_teacher = models.BooleanField(default=False)
 
     objects = UserAccountManager()

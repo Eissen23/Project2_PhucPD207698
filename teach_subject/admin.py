@@ -1,3 +1,6 @@
 from django.contrib import admin
 
-# Register your models here.
+from teach_subject.models import Subjects, TeacherSubjects
+
+admin.site.register(Subjects)
+admin.site.register(TeacherSubjects)

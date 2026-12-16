@@ -1,122 +1,169 @@
-import traceback
+from django.db.models import Q
+from rest_framework import status
 from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status, serializers
 
+from authentication.models import Students, Teachers
 from common.responses import ApiResponse
 from group.models import StudentGroups
+from group.views import _user_can_access_group
 from meetings.models import Meetings, Reports
-from meetings.serializers import ReportSerializer, MeetingSerializer
+from meetings.serializers import MeetingSerializer, ReportSerializer
 
 
-# Create your views here.
+def _accessible_groups_for_user(user):
+    if user.is_teacher:
+        teacher = Teachers.objects.filter(user_account=user).first()
+        if teacher is None:
+            return StudentGroups.objects.none()
+        return StudentGroups.objects.filter(
+            Q(teacher_subject__teacher=teacher) | Q(teacher_subject__isnull=True, created_by=user)
+        ).distinct()
+
+    student = Students.objects.filter(user_account=user).first()
+    if student is None:
+        return StudentGroups.objects.none()
+    return StudentGroups.objects.filter(groupmembers__student=student).distinct()
+
+
 class MeetingsView(APIView):
     serializer_class = MeetingSerializer
-    
+
     def post(self, request):
-        try: 
-            user= request.user
-            if not user.is_teacher:
-                return ApiResponse.error('Only student are allowed', status_code=status.HTTP_403_FORBIDDEN)
+        if not request.user.is_teacher:
+            return ApiResponse.error(
+                'Only teachers are allowed',
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
 
-            serializer = self.serializer_class(data = request.data)
-            if serializer.is_valid():
+        serializer = self.serializer_class(data=request.data)
+        if not serializer.is_valid():
+            return ApiResponse.error(
+                'Invalid meeting data',
+                status_code=status.HTTP_400_BAD_REQUEST,
+                errors=serializer.errors,
+            )
 
-                group_id = serializer.data.get('group_id')
-                group = StudentGroups.objects.get(id = group_id)
+        student_group = serializer.validated_data.get('student_group')
+        if student_group is not None and not _user_can_access_group(request.user, student_group):
+            return ApiResponse.error(
+                'User does not have necessary permission',
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
 
-                if group is None:
-                    raise serializers.ValidationError({'error': 'Group not found'})
-                
-                schedule_date = serializer.data.get('schedule_date')
-                note = serializer.data.get('note_id')
+        meeting = serializer.save()
+        return ApiResponse.success(
+            data=self.serializer_class(meeting).data,
+            message='Meeting created successfully',
+            status_code=status.HTTP_201_CREATED,
+        )
 
-                meeting = Meetings(id = id, group_id= group_id, schedule_date = schedule_date, note = note)
-                meeting.save()
+    def get(self, request):
+        group_id = request.query_params.get('student_group') or request.query_params.get('group_id')
 
-                return ApiResponse.success(self.serializer_class(meeting).data)
-            
-        except Exception:
-            traceback.print_exc()
-            return Response({'error': 'Some exeption happened'}, status= status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-        return Response({'error': serializer.errors}, status= status.HTTP_400_BAD_REQUEST)
-        
-    def get(self, request, format = None):
-       try:
-            
-            data = request.data 
-
-            group = StudentGroups.objects.get(id = data['group_id'])
+        if group_id:
+            group = StudentGroups.objects.filter(id=group_id).first()
             if group is None:
-                raise serializers.ValidationError({'error': 'Group not found'})
+                return ApiResponse.error('Group not found', status_code=status.HTTP_404_NOT_FOUND)
+            if not _user_can_access_group(request.user, group):
+                return ApiResponse.error(
+                    'User does not have necessary permission',
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
+            meetings = Meetings.objects.filter(student_group=group)
+        else:
+            groups = _accessible_groups_for_user(request.user)
+            meetings = Meetings.objects.filter(student_group__in=groups)
 
-            meetings = self.serializer_class(Meetings.objects.filter(group_id = group.id), many=True)
-            meetings.is_valid()
-            
-            return ApiResponse.success(meetings.data)
-       except Exception:
-            traceback.print_exc()
-            return Response({'error': "something wrong"}, status= status.HTTP_500_INTERNAL_SERVER_ERROR)
+        serializer = self.serializer_class(meetings, many=True)
+        return ApiResponse.success(data=serializer.data)
 
 
 class ReportsView(APIView):
-
     serializer_class = ReportSerializer
 
-    def put(self, request):
-        try:
-            user = request.user
-            if user.is_teacher: 
-               return ApiResponse.error('Only student are allowed', status_code=status.HTTP_403_FORBIDDEN)
-            
-            data = request.data
-            
-            meeting = Meetings.objects.get(id = data['meeting_id'])
-            if meeting is None:
-                raise serializers.ValidationError({'error': 'Meeting not found'})
-
-            update_report = Reports.objects.get(id = data['id'])
-            if update_report is None:
-                raise serializers.ValidationError({'error': 'Report not found'})
-
-            update_report.cloud_url = data['codeurl']
-            update_report.report = data['report']
-            update_report.meeting_id = data['meeting_id']
-
-            update_report.save(update_fields=[
-                "cloud_url",
-                "report",
-                "meeting_id",
-            ])
-
-            return ApiResponse.success(
-                message='Listing updated successfully',
-                status_code=status.HTTP_200_OK
+    def post(self, request):
+        if request.user.is_teacher:
+            return ApiResponse.error(
+                'Only students are allowed',
+                status_code=status.HTTP_403_FORBIDDEN,
             )
-            
-        except Exception: 
-            traceback.print_exc()
-            return Response({'error': 'Some exeption happened'}, status= status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-        
-    def get(self, request, format = None):
-        try:
-            user = request.user
-            if not user.is_teacher:
-                return Response({'error':'Only Teacher are allowed'}, status=status.HTTP_403_FORBIDDEN)
-            
-            data = request.data
-            meeting_id = data['cuochop']
-            meeting = Meetings.objects.get(id = meeting_id)
-            
-            
-            report = Reports.objects.filter(cuochop = meeting)
-            report = self.serializer_class(data = report)
-            report.is_valid()
-            
-            return ApiResponse.success(report.data, "Listing report successfully")
-            
-        except Exception:
-            traceback.print_exc()
-            return Response({'error': 'Some exeption happened'}, status= status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        serializer = self.serializer_class(data=request.data)
+        if not serializer.is_valid():
+            return ApiResponse.error(
+                'Invalid report data',
+                status_code=status.HTTP_400_BAD_REQUEST,
+                errors=serializer.errors,
+            )
+
+        meeting = serializer.validated_data.get('meeting')
+        if meeting is not None and meeting.student_group is not None:
+            if not _user_can_access_group(request.user, meeting.student_group):
+                return ApiResponse.error(
+                    'User does not have necessary permission',
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
+
+        report = serializer.save()
+        return ApiResponse.success(
+            data=self.serializer_class(report).data,
+            message='Report created successfully',
+            status_code=status.HTTP_201_CREATED,
+        )
+
+    def put(self, request):
+        if request.user.is_teacher:
+            return ApiResponse.error(
+                'Only students are allowed',
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+
+        report_id = request.data.get('id') or request.query_params.get('report_id')
+        if not report_id:
+            return ApiResponse.error('Report id is required', status_code=status.HTTP_400_BAD_REQUEST)
+
+        update_report = Reports.objects.filter(id=report_id).select_related('meeting__student_group').first()
+        if update_report is None:
+            return ApiResponse.error('Report not found', status_code=status.HTTP_404_NOT_FOUND)
+
+        if update_report.meeting and update_report.meeting.student_group:
+            if not _user_can_access_group(request.user, update_report.meeting.student_group):
+                return ApiResponse.error(
+                    'User does not have necessary permission',
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
+
+        serializer = self.serializer_class(update_report, data=request.data, partial=True)
+        if not serializer.is_valid():
+            return ApiResponse.error(
+                'Invalid report data',
+                status_code=status.HTTP_400_BAD_REQUEST,
+                errors=serializer.errors,
+            )
+
+        updated = serializer.save()
+        return ApiResponse.success(
+            data=self.serializer_class(updated).data,
+            message='Report updated successfully',
+            status_code=status.HTTP_200_OK,
+        )
+
+    def get(self, request):
+        meeting_id = request.query_params.get('meeting') or request.query_params.get('meeting_id')
+
+        if meeting_id:
+            meeting = Meetings.objects.filter(id=meeting_id).select_related('student_group').first()
+            if meeting is None:
+                return ApiResponse.error('Meeting not found', status_code=status.HTTP_404_NOT_FOUND)
+            if meeting.student_group is not None and not _user_can_access_group(request.user, meeting.student_group):
+                return ApiResponse.error(
+                    'User does not have necessary permission',
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
+            reports = Reports.objects.filter(meeting=meeting)
+        else:
+            groups = _accessible_groups_for_user(request.user)
+            reports = Reports.objects.filter(meeting__student_group__in=groups)
+
+        serializer = self.serializer_class(reports, many=True)
+        return ApiResponse.success(data=serializer.data, message='Listing report successfully')

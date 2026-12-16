@@ -1,9 +1,11 @@
+from typing import Any
+
 from dj_rest_auth.serializers import LoginSerializer
 from django.contrib.auth import get_user_model, authenticate
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import serializers
 
-from authentication.models import Students, UserAccount
+from authentication.models import StudentClasses, Students, UserAccount
 from teach_subject.models import Teachers
 
 User = get_user_model()
@@ -21,7 +23,7 @@ class CurrentUserSerializer(serializers.Serializer):
             "detail": self.get_detail(user),
         }
 
-    def get_detail(self, obj):
+    def get_detail(self, obj) -> dict[str, Any]:
         if obj.is_teacher:
             instance = Teachers.objects.filter(user_account=obj).first()
             return TeacherSerializer(instance).data if instance else {}
@@ -86,10 +88,17 @@ class AuthenticateSerializer(LoginSerializer):
 
         return attrs
 
+class StudentClassSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StudentClasses
+        fields = ('id', 'major', 'generation', 'intake_year', 'graduation_year')
+        read_only_fields = ('id',)
+
+
 class StudentSerializer (serializers.ModelSerializer):
     class Meta:
         model = Students
-        fields = ('id', 'phone')
+        fields = ('id', 'phone', 'student_class')
         read_only_fields = ('id',)
 
 class TeacherSerializer (serializers.ModelSerializer):
@@ -103,6 +112,11 @@ class TeacherSerializer (serializers.ModelSerializer):
 class ProfileCreateSerializer(serializers.Serializer):
     # union of all possible fields
     phone = serializers.CharField(required=False)
+    student_class = serializers.PrimaryKeyRelatedField(
+        queryset=StudentClasses.objects.all(),
+        required=False,
+        allow_null=True,
+    )
     institute = serializers.CharField(required=False)
     joined_since = serializers.DateField(required=False)
     status = serializers.CharField(required=False)
@@ -130,16 +144,24 @@ class ProfileCreateSerializer(serializers.Serializer):
             if Teachers.objects.filter(user_account=user).exists():
                 raise serializers.ValidationError('Teacher profile already exists')
 
+            teacher_fields = {
+                k: v for k, v in validated_data.items()
+                if k in {'institute', 'joined_since', 'status'}
+            }
             return Teachers.objects.create(
                 user_account=user,
-                **validated_data
+                **teacher_fields
             )
 
         else:
             if Students.objects.filter(user_account=user).exists():
                 raise serializers.ValidationError('Student profile already exists')
 
+            student_fields = {
+                k: v for k, v in validated_data.items()
+                if k in {'phone', 'student_class'}
+            }
             return Students.objects.create(
                 user_account=user,
-                **validated_data
+                **student_fields
             )

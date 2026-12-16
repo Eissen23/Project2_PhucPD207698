@@ -6,7 +6,13 @@ from rest_framework.generics import GenericAPIView, CreateAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework import permissions, status
-from authentication.serializers import SignupSerializer, CurrentUserSerializer, ProfileCreateSerializer
+from authentication.models import StudentClasses
+from authentication.serializers import (
+    CurrentUserSerializer,
+    ProfileCreateSerializer,
+    SignupSerializer,
+    StudentClassSerializer,
+)
 from django.contrib.auth import get_user_model
 
 from common.responses import ApiResponse
@@ -60,3 +66,34 @@ class RetrieveUserView(GenericAPIView):
 class ProfileCreateView(CreateAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = ProfileCreateSerializer
+
+
+class StudentClassesView(APIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = StudentClassSerializer
+
+    def get(self, request):
+        classes = StudentClasses.objects.all()
+        return ApiResponse.success(data=self.serializer_class(classes, many=True).data)
+
+    def post(self, request):
+        if not request.user.is_teacher:
+            return ApiResponse.error(
+                'Only teachers are allowed',
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+
+        serializer = self.serializer_class(data=request.data)
+        if not serializer.is_valid():
+            return ApiResponse.error(
+                'Invalid class data',
+                status_code=status.HTTP_400_BAD_REQUEST,
+                errors=serializer.errors,
+            )
+
+        student_class = serializer.save()
+        return ApiResponse.success(
+            data=self.serializer_class(student_class).data,
+            message='Student class created successfully',
+            status_code=status.HTTP_201_CREATED,
+        )

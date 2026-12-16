@@ -4,12 +4,14 @@ from meetings.models import Meetings, Reports
 
 
 class MeetingSerializer(serializers.ModelSerializer):
-    class Meta: 
+    class Meta:
         model = Meetings
-        fields = ('id', 'schedule_date', 'student_group','note', )
-        
-        
+        fields = ('id', 'schedule_date', 'student_group', 'note')
+        read_only_fields = ('id',)
+
+
 class ReportSerializer(serializers.ModelSerializer):
     class Meta:
         model = Reports
-        fields = ('id', 'cloud_url', 'report', 'meeting',)
+        fields = ('id', 'cloud_url', 'report', 'meeting')
+        read_only_fields = ('id',)
