@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'meetings.apps.MeetingsConfig',
     'group.apps.GroupConfig',
     'teach_subject.apps.TeachSubjectConfig',
+    'files.apps.FilesConfig',
 
 ]
 
@@ -189,6 +190,30 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATICFILES_DIRS = []
 STATIC_ROOT = os.path.join(BASE_DIR, 'static')
+
+# Local Media Storage & Upload Limits
+MEDIA_URL = 'media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
+# 10 MB default max upload size
+MAX_UPLOAD_FILE_SIZE = int(os.environ.get('MAX_UPLOAD_FILE_SIZE', 10 * 1024 * 1024))  # noqa: PLW1508
+
+ALLOWED_UPLOAD_MIME_TYPES = {
+    'application/pdf': ['.pdf'],
+    'application/msword': ['.doc'],
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+    'application/vnd.ms-excel': ['.xls'],
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+    'application/vnd.ms-powerpoint': ['.ppt'],
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['.pptx'],
+    'text/plain': ['.txt'],
+    'text/csv': ['.csv'],
+    'image/jpeg': ['.jpg', '.jpeg'],
+    'image/png': ['.png'],
+    'image/webp': ['.webp'],
+    'application/zip': ['.zip'],
+    'application/x-zip-compressed': ['.zip'],
+}
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
