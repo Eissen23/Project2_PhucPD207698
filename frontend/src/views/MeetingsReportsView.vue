@@ -14,9 +14,11 @@ import { extractApiErrorMessage } from '@/api/client'
 import { groupsApi } from '@/api/groups'
 import { meetingsApi } from '@/api/meetings'
 import AppLayout from '@/layouts/AppLayout.vue'
+import { useI18n } from '@/i18n'
 import type { Meeting, Report, StudentGroup } from '@/types/domain'
 
 const { toast } = useToast()
+const { t, locale } = useI18n()
 
 const groups = ref<StudentGroup[]>([])
 const meetings = ref<Meeting[]>([])
@@ -46,7 +48,9 @@ const reportContent = ref('')
 function formatDate(iso: string | null): string {
   if (!iso) return '—'
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString()
+  return Number.isNaN(d.getTime())
+    ? iso
+    : d.toLocaleString(locale.value === 'vi' ? 'vi-VN' : 'en-US')
 }
 
 async function loadGroups() {
@@ -68,7 +72,7 @@ async function loadMeetings() {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Failed to load meetings',
+      title: t('meetings.failedLoadMeetings'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -86,7 +90,7 @@ async function loadReports() {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Failed to load reports',
+      title: t('meetings.failedLoadReports'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -106,8 +110,8 @@ async function handleCreateMeeting() {
     })
     toast({
       variant: 'success',
-      title: 'Meeting Scheduled',
-      description: res.message ?? 'Meeting created successfully.',
+      title: t('meetings.meetingScheduled'),
+      description: res.message ?? t('meetings.meetingScheduledDesc'),
     })
     showMeetingDialog.value = false
     meetingDate.value = ''
@@ -116,7 +120,7 @@ async function handleCreateMeeting() {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Schedule Failed',
+      title: t('meetings.scheduleFailed'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -154,8 +158,8 @@ async function handleSaveReport() {
       })
       toast({
         variant: 'success',
-        title: 'Report Updated',
-        description: res.message ?? 'Report updated successfully.',
+        title: t('meetings.reportUpdated'),
+        description: res.message ?? t('meetings.reportUpdatedDesc'),
       })
     } else {
       const res = await meetingsApi.createReport({
@@ -165,8 +169,8 @@ async function handleSaveReport() {
       })
       toast({
         variant: 'success',
-        title: 'Report Submitted',
-        description: res.message ?? 'Report created successfully.',
+        title: t('meetings.reportSubmitted'),
+        description: res.message ?? t('meetings.reportSubmittedDesc'),
       })
     }
     showReportDialog.value = false
@@ -174,7 +178,7 @@ async function handleSaveReport() {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Report Save Failed',
+      title: t('meetings.reportSaveFailed'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -190,27 +194,27 @@ onMounted(async () => {
 <template>
   <AppLayout>
     <div>
-      <h1 class="text-2xl font-bold tracking-tight">Meetings &amp; Reports</h1>
+      <h1 class="text-2xl font-bold tracking-tight">{{ t('meetings.title') }}</h1>
       <p class="text-sm text-muted-foreground">
-        Endpoints: <code>/meetings/</code> &amp; <code>/meetings/reports</code>
+        {{ t('common.endpoints') }}: <code>/meetings/</code> &amp; <code>/meetings/reports</code>
       </p>
     </div>
 
     <Card>
       <CardHeader class="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-        <CardTitle>Meetings</CardTitle>
+        <CardTitle>{{ t('meetings.meetings') }}</CardTitle>
         <div class="flex flex-wrap items-center gap-2">
           <Select v-model="filterGroupId" class="w-48" @change="loadMeetings">
-            <option value="">All groups</option>
+            <option value="">{{ t('meetings.allGroups') }}</option>
             <option v-for="g in groups" :key="g.id" :value="String(g.id)">
               {{ g.project_title }}
             </option>
           </Select>
           <Button variant="outline" size="sm" :loading="loadingMeetings" @click="loadMeetings">
-            Refresh
+            {{ t('common.refresh') }}
           </Button>
           <Button v-permission="'meetings:create'" size="sm" @click="showMeetingDialog = true">
-            Schedule Meeting
+            {{ t('meetings.scheduleMeeting') }}
           </Button>
         </div>
       </CardHeader>
@@ -219,16 +223,16 @@ onMounted(async () => {
           <table class="w-full text-sm">
             <thead class="border-b bg-muted/50 text-left">
               <tr>
-                <th class="px-4 py-2.5 font-medium">ID</th>
-                <th class="px-4 py-2.5 font-medium">Group ID</th>
-                <th class="px-4 py-2.5 font-medium">Schedule Date</th>
-                <th class="px-4 py-2.5 font-medium">Note</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('common.id') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('meetings.groupId') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('meetings.scheduleDate') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('meetings.note') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="meetings.length === 0">
                 <td colspan="4" class="px-4 py-6 text-center text-muted-foreground">
-                  {{ loadingMeetings ? 'Loading meetings...' : 'No meetings found.' }}
+                  {{ loadingMeetings ? t('meetings.loadingMeetings') : t('meetings.noMeetings') }}
                 </td>
               </tr>
               <tr
@@ -249,19 +253,19 @@ onMounted(async () => {
 
     <Card>
       <CardHeader class="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-        <CardTitle>Meeting Reports</CardTitle>
+        <CardTitle>{{ t('meetings.meetingReports') }}</CardTitle>
         <div class="flex flex-wrap items-center gap-2">
           <Select v-model="filterMeetingId" class="w-56" @change="loadReports">
-            <option value="">All meetings</option>
+            <option value="">{{ t('meetings.allMeetings') }}</option>
             <option v-for="m in meetings" :key="m.id" :value="String(m.id)">
-              Meeting #{{ m.id }} ({{ formatDate(m.schedule_date) }})
+              {{ t('meetings.meetingOption', { id: m.id, date: formatDate(m.schedule_date) }) }}
             </option>
           </Select>
           <Button variant="outline" size="sm" :loading="loadingReports" @click="loadReports">
-            Refresh
+            {{ t('common.refresh') }}
           </Button>
           <Button v-permission="'reports:create'" size="sm" @click="openCreateReport">
-            Submit Report
+            {{ t('meetings.submitReport') }}
           </Button>
         </div>
       </CardHeader>
@@ -270,17 +274,17 @@ onMounted(async () => {
           <table class="w-full text-sm">
             <thead class="border-b bg-muted/50 text-left">
               <tr>
-                <th class="px-4 py-2.5 font-medium">ID</th>
-                <th class="px-4 py-2.5 font-medium">Meeting ID</th>
-                <th class="px-4 py-2.5 font-medium">Report Summary</th>
-                <th class="px-4 py-2.5 font-medium">Cloud URL</th>
-                <th class="px-4 py-2.5 font-medium">Actions</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('common.id') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('meetings.meetingId') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('meetings.reportSummary') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('meetings.cloudUrl') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('common.actions') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="reports.length === 0">
                 <td colspan="5" class="px-4 py-6 text-center text-muted-foreground">
-                  {{ loadingReports ? 'Loading reports...' : 'No reports found.' }}
+                  {{ loadingReports ? t('meetings.loadingReports') : t('meetings.noReports') }}
                 </td>
               </tr>
               <tr
@@ -299,7 +303,7 @@ onMounted(async () => {
                     rel="noopener noreferrer"
                     class="font-medium underline"
                   >
-                    Open Link
+                    {{ t('common.openLink') }}
                   </a>
                   <span v-else>—</span>
                 </td>
@@ -310,7 +314,7 @@ onMounted(async () => {
                     size="sm"
                     @click="openEditReport(r)"
                   >
-                    Edit
+                    {{ t('common.edit') }}
                   </Button>
                 </td>
               </tr>
@@ -320,31 +324,35 @@ onMounted(async () => {
       </CardContent>
     </Card>
 
-    <Dialog v-model:open="showMeetingDialog" title="Schedule Meeting">
+    <Dialog v-model:open="showMeetingDialog" :title="t('meetings.scheduleMeetingTitle')">
       <form class="space-y-4" @submit.prevent="handleCreateMeeting">
         <div class="space-y-1.5">
-          <label for="mtg-group" class="text-sm font-medium">Student Group</label>
+          <label for="mtg-group" class="text-sm font-medium">{{
+            t('meetings.studentGroup')
+          }}</label>
           <Select id="mtg-group" v-model="meetingGroupId" required>
-            <option value="" disabled>Select a group</option>
+            <option value="" disabled>{{ t('meetings.selectGroup') }}</option>
             <option v-for="g in groups" :key="g.id" :value="String(g.id)">
               {{ g.project_title }}
             </option>
           </Select>
         </div>
         <div class="space-y-1.5">
-          <label for="mtg-date" class="text-sm font-medium">Schedule Date &amp; Time</label>
+          <label for="mtg-date" class="text-sm font-medium">{{
+            t('meetings.scheduleDateTime')
+          }}</label>
           <Input id="mtg-date" v-model="meetingDate" type="datetime-local" required />
         </div>
         <div class="space-y-1.5">
-          <label for="mtg-note" class="text-sm font-medium">Note (max 254 chars)</label>
+          <label for="mtg-note" class="text-sm font-medium">{{ t('meetings.noteLabel') }}</label>
           <Textarea id="mtg-note" v-model="meetingNote" maxlength="254" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <Button variant="outline" type="button" @click="showMeetingDialog = false">
-            Cancel
+            {{ t('common.cancel') }}
           </Button>
           <Button type="submit" :disabled="!meetingGroupId || !meetingDate" :loading="creatingMeeting">
-            Schedule
+            {{ t('meetings.schedule') }}
           </Button>
         </div>
       </form>
@@ -352,20 +360,24 @@ onMounted(async () => {
 
     <Dialog
       v-model:open="showReportDialog"
-      :title="editingReportId !== null ? 'Edit Report' : 'Submit Report'"
+      :title="
+        editingReportId !== null ? t('meetings.editReportTitle') : t('meetings.submitReportTitle')
+      "
     >
       <form class="space-y-4" @submit.prevent="handleSaveReport">
         <div class="space-y-1.5">
-          <label for="rep-meeting" class="text-sm font-medium">Meeting</label>
+          <label for="rep-meeting" class="text-sm font-medium">{{ t('meetings.meeting') }}</label>
           <Select id="rep-meeting" v-model="reportMeetingId" required>
-            <option value="" disabled>Select a meeting</option>
+            <option value="" disabled>{{ t('meetings.selectMeeting') }}</option>
             <option v-for="m in meetings" :key="m.id" :value="String(m.id)">
-              Meeting #{{ m.id }} ({{ formatDate(m.schedule_date) }})
+              {{ t('meetings.meetingOption', { id: m.id, date: formatDate(m.schedule_date) }) }}
             </option>
           </Select>
         </div>
         <div class="space-y-1.5">
-          <label for="rep-url" class="text-sm font-medium">Cloud URL (max 100 chars)</label>
+          <label for="rep-url" class="text-sm font-medium">{{
+            t('meetings.cloudUrlLabel')
+          }}</label>
           <Input
             id="rep-url"
             v-model="reportCloudUrl"
@@ -374,13 +386,17 @@ onMounted(async () => {
           />
         </div>
         <div class="space-y-1.5">
-          <label for="rep-content" class="text-sm font-medium">Report</label>
+          <label for="rep-content" class="text-sm font-medium">{{ t('meetings.report') }}</label>
           <Textarea id="rep-content" v-model="reportContent" required />
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <Button variant="outline" type="button" @click="showReportDialog = false">Cancel</Button>
+          <Button variant="outline" type="button" @click="showReportDialog = false">
+            {{ t('common.cancel') }}
+          </Button>
           <Button type="submit" :disabled="!reportMeetingId" :loading="savingReport">
-            {{ editingReportId !== null ? 'Update Report' : 'Submit Report' }}
+            {{
+              editingReportId !== null ? t('meetings.updateReport') : t('meetings.submitReport')
+            }}
           </Button>
         </div>
       </form>

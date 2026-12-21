@@ -15,6 +15,7 @@ import { useToast } from '@/components/ui/toast'
 import { authApi } from '@/api/auth'
 import { extractApiErrorMessage } from '@/api/client'
 import AppLayout from '@/layouts/AppLayout.vue'
+import { useI18n } from '@/i18n'
 import { usePermission } from '@/permissions'
 import { useAuthStore } from '@/stores/auth'
 import type { StudentClass, StudentDetail, TeacherDetail, TeacherStatusCode } from '@/types/auth'
@@ -22,6 +23,7 @@ import type { StudentClass, StudentDetail, TeacherDetail, TeacherStatusCode } fr
 const { toast } = useToast()
 const auth = useAuthStore()
 const { isTeacher, hasProfile, can } = usePermission()
+const { t } = useI18n()
 
 const classes = ref<StudentClass[]>([])
 const loadingClasses = ref(false)
@@ -59,7 +61,7 @@ async function loadClasses() {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Failed to load classes',
+      title: t('profile.failedLoadClasses'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -84,13 +86,13 @@ async function handleCreateProfile() {
     }
     toast({
       variant: 'success',
-      title: 'Profile Created',
-      description: 'Your profile has been saved via /auth/user/info.',
+      title: t('profile.profileCreated'),
+      description: t('profile.profileCreatedDesc'),
     })
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Profile Error',
+      title: t('profile.profileError'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -109,8 +111,8 @@ async function handleCreateClass() {
     })
     toast({
       variant: 'success',
-      title: 'Class Created',
-      description: res.message ?? 'Student class created successfully.',
+      title: t('profile.classCreated'),
+      description: res.message ?? t('profile.classCreatedDesc'),
     })
     showClassDialog.value = false
     newMajor.value = ''
@@ -118,7 +120,7 @@ async function handleCreateClass() {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Create Class Failed',
+      title: t('profile.createClassFailed'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -132,9 +134,9 @@ onMounted(loadClasses)
 <template>
   <AppLayout>
     <div>
-      <h1 class="text-2xl font-bold tracking-tight">Profile &amp; Student Classes</h1>
+      <h1 class="text-2xl font-bold tracking-tight">{{ t('profile.title') }}</h1>
       <p class="text-sm text-muted-foreground">
-        Endpoints: <code>/auth/user/me</code>, <code>/auth/user/info</code>,
+        {{ t('common.endpoints') }}: <code>/auth/user/me</code>, <code>/auth/user/info</code>,
         <code>/auth/user/classes</code>
       </p>
     </div>
@@ -142,82 +144,102 @@ onMounted(loadClasses)
     <div class="grid gap-4 md:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>Current User Profile</CardTitle>
+          <CardTitle>{{ t('profile.currentUserProfile') }}</CardTitle>
         </CardHeader>
         <CardContent v-if="auth.user" class="space-y-3 text-sm">
-          <div><span class="font-semibold">ID:</span> {{ auth.user.id }}</div>
-          <div><span class="font-semibold">Full Name:</span> {{ auth.user.full_name }}</div>
-          <div><span class="font-semibold">Email:</span> {{ auth.user.email }}</div>
+          <div><span class="font-semibold">{{ t('common.id') }}:</span> {{ auth.user.id }}</div>
+          <div>
+            <span class="font-semibold">{{ t('profile.fullName') }}</span> {{ auth.user.full_name }}
+          </div>
+          <div><span class="font-semibold">{{ t('dashboard.email') }}</span> {{ auth.user.email }}</div>
           <div class="flex items-center gap-2">
-            <span class="font-semibold">Role:</span>
+            <span class="font-semibold">{{ t('dashboard.role') }}</span>
             <Badge :variant="isTeacher ? 'info' : 'success'">
-              {{ isTeacher ? 'Teacher' : 'Student' }}
+              {{ isTeacher ? t('common.teacher') : t('common.student') }}
             </Badge>
           </div>
 
           <template v-if="teacherDetail">
-            <div><span class="font-semibold">Teacher ID:</span> {{ teacherDetail.id }}</div>
             <div>
-              <span class="font-semibold">Institute:</span> {{ teacherDetail.institute ?? '—' }}
+              <span class="font-semibold">{{ t('profile.teacherId') }}</span> {{ teacherDetail.id }}
             </div>
             <div>
-              <span class="font-semibold">Joined Since:</span>
+              <span class="font-semibold">{{ t('profile.institute') }}</span>
+              {{ teacherDetail.institute ?? '—' }}
+            </div>
+            <div>
+              <span class="font-semibold">{{ t('profile.joinedSince') }}</span>
               {{ teacherDetail.joined_since ?? '—' }}
             </div>
-            <div><span class="font-semibold">Status:</span> {{ teacherDetail.status ?? '—' }}</div>
+            <div>
+              <span class="font-semibold">{{ t('common.status') }}:</span>
+              {{ teacherDetail.status ?? '—' }}
+            </div>
           </template>
 
           <template v-else-if="studentDetail">
-            <div><span class="font-semibold">Student ID:</span> {{ studentDetail.id }}</div>
-            <div><span class="font-semibold">Phone:</span> {{ studentDetail.phone ?? '—' }}</div>
             <div>
-              <span class="font-semibold">Class ID:</span>
+              <span class="font-semibold">{{ t('profile.studentId') }}</span> {{ studentDetail.id }}
+            </div>
+            <div>
+              <span class="font-semibold">{{ t('profile.phone') }}</span> {{ studentDetail.phone ?? '—' }}
+            </div>
+            <div>
+              <span class="font-semibold">{{ t('profile.classId') }}</span>
               {{ studentDetail.student_class ?? '—' }}
             </div>
           </template>
 
           <Alert v-else variant="info">
-            No profile record exists yet. Complete the form to create one.
+            {{ t('profile.noProfileAlert') }}
           </Alert>
         </CardContent>
       </Card>
 
       <Card v-if="can('profile:create')">
         <CardHeader>
-          <CardTitle>Complete {{ isTeacher ? 'Teacher' : 'Student' }} Profile</CardTitle>
+          <CardTitle>
+            {{ isTeacher ? t('profile.completeTeacherProfile') : t('profile.completeStudentProfile') }}
+          </CardTitle>
           <CardDescription>POST /auth/user/info</CardDescription>
         </CardHeader>
         <CardContent>
           <form class="space-y-4" @submit.prevent="handleCreateProfile">
             <template v-if="isTeacher">
               <div class="space-y-1.5">
-                <label for="prof-institute" class="text-sm font-medium">Institute</label>
+                <label for="prof-institute" class="text-sm font-medium">{{
+                  t('profile.instituteLabel')
+                }}</label>
                 <Input
                   id="prof-institute"
                   v-model="institute"
-                  placeholder="School of Information Technology"
+                  :placeholder="t('profile.institutePlaceholder')"
                   required
                 />
               </div>
 
               <div class="space-y-1.5">
-                <label for="prof-joined" class="text-sm font-medium">Joined Since</label>
+                <label for="prof-joined" class="text-sm font-medium">{{
+                  t('profile.joinedSinceLabel')
+                }}</label>
                 <Input id="prof-joined" v-model="joinedSince" type="date" required />
               </div>
 
               <div class="space-y-1.5">
-                <label for="prof-status" class="text-sm font-medium">Status</label>
+                <label for="prof-status" class="text-sm font-medium">{{ t('common.status') }}</label>
                 <Select id="prof-status" v-model="teacherStatus">
-                  <option value="ATV">Active (ATV)</option>
-                  <option value="INA">Inactive (INA)</option>
-                  <option value="ABS">Excused Absence (ABS)</option>
+                  <option value="ATV">{{ t('status.teacher.ATV') }}</option>
+                  <option value="INA">{{ t('status.teacher.INA') }}</option>
+                  <option value="ABS">{{ t('status.teacher.ABS') }}</option>
                 </Select>
               </div>
             </template>
 
             <template v-else>
               <div class="space-y-1.5">
-                <label for="prof-phone" class="text-sm font-medium">Phone (max 10 chars)</label>
+                <label for="prof-phone" class="text-sm font-medium">{{
+                  t('profile.phoneLabel')
+                }}</label>
                 <Input
                   id="prof-phone"
                   v-model="phone"
@@ -229,20 +251,20 @@ onMounted(loadClasses)
 
               <div class="space-y-1.5">
                 <label for="prof-class" class="text-sm font-medium">
-                  Student Class (optional)
+                  {{ t('profile.studentClassLabel') }}
                 </label>
                 <Select id="prof-class" v-model="selectedClassId">
-                  <option value="">None</option>
+                  <option value="">{{ t('common.none') }}</option>
                   <option v-for="c in classes" :key="c.id" :value="String(c.id)">
-                    {{ c.major || 'General' }} - K{{ c.generation }} ({{ c.intake_year }}-{{
-                      c.graduation_year
-                    }})
+                    {{ c.major || t('profile.generalClass') }} - K{{ c.generation }} ({{
+                      c.intake_year
+                    }}-{{ c.graduation_year }})
                   </option>
                 </Select>
               </div>
             </template>
 
-            <Button type="submit" :loading="savingProfile">Save Profile</Button>
+            <Button type="submit" :loading="savingProfile">{{ t('profile.saveProfile') }}</Button>
           </form>
         </CardContent>
       </Card>
@@ -250,13 +272,13 @@ onMounted(loadClasses)
 
     <Card>
       <CardHeader class="flex-row items-center justify-between space-y-0">
-        <CardTitle>Student Classes</CardTitle>
+        <CardTitle>{{ t('profile.studentClasses') }}</CardTitle>
         <div class="flex items-center gap-2">
           <Button variant="outline" size="sm" :loading="loadingClasses" @click="loadClasses">
-            Refresh
+            {{ t('common.refresh') }}
           </Button>
           <Button v-permission="'classes:create'" size="sm" @click="showClassDialog = true">
-            New Class
+            {{ t('profile.newClass') }}
           </Button>
         </div>
       </CardHeader>
@@ -265,17 +287,17 @@ onMounted(loadClasses)
           <table class="w-full text-sm">
             <thead class="border-b bg-muted/50 text-left">
               <tr>
-                <th class="px-4 py-2.5 font-medium">ID</th>
-                <th class="px-4 py-2.5 font-medium">Major</th>
-                <th class="px-4 py-2.5 font-medium">Generation</th>
-                <th class="px-4 py-2.5 font-medium">Intake Year</th>
-                <th class="px-4 py-2.5 font-medium">Graduation Year</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('common.id') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('profile.major') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('profile.generation') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('profile.intakeYear') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('profile.graduationYear') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="classes.length === 0">
                 <td colspan="5" class="px-4 py-6 text-center text-muted-foreground">
-                  {{ loadingClasses ? 'Loading classes...' : 'No student classes found.' }}
+                  {{ loadingClasses ? t('profile.loadingClasses') : t('profile.noClassesFound') }}
                 </td>
               </tr>
               <tr v-for="c in classes" :key="c.id" class="border-b last:border-0 hover:bg-muted/30">
@@ -291,29 +313,33 @@ onMounted(loadClasses)
       </CardContent>
     </Card>
 
-    <Dialog v-model:open="showClassDialog" title="Create Student Class">
+    <Dialog v-model:open="showClassDialog" :title="t('profile.createClassTitle')">
       <form class="space-y-4" @submit.prevent="handleCreateClass">
         <div class="space-y-1.5">
-          <label for="cls-major" class="text-sm font-medium">Major</label>
-          <Input id="cls-major" v-model="newMajor" placeholder="Computer Science" />
+          <label for="cls-major" class="text-sm font-medium">{{ t('profile.major') }}</label>
+          <Input id="cls-major" v-model="newMajor" :placeholder="t('profile.majorPlaceholder')" />
         </div>
         <div class="space-y-1.5">
-          <label for="cls-gen" class="text-sm font-medium">Generation</label>
+          <label for="cls-gen" class="text-sm font-medium">{{ t('profile.generation') }}</label>
           <Input id="cls-gen" v-model="newGeneration" type="number" min="1" required />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div class="space-y-1.5">
-            <label for="cls-intake" class="text-sm font-medium">Intake Year</label>
+            <label for="cls-intake" class="text-sm font-medium">{{ t('profile.intakeYear') }}</label>
             <Input id="cls-intake" v-model="newIntakeYear" type="number" min="1990" required />
           </div>
           <div class="space-y-1.5">
-            <label for="cls-grad" class="text-sm font-medium">Graduation Year</label>
+            <label for="cls-grad" class="text-sm font-medium">{{
+              t('profile.graduationYear')
+            }}</label>
             <Input id="cls-grad" v-model="newGraduationYear" type="number" min="1990" required />
           </div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <Button variant="outline" type="button" @click="showClassDialog = false">Cancel</Button>
-          <Button type="submit" :loading="creatingClass">Create</Button>
+          <Button variant="outline" type="button" @click="showClassDialog = false">
+            {{ t('common.cancel') }}
+          </Button>
+          <Button type="submit" :loading="creatingClass">{{ t('common.create') }}</Button>
         </div>
       </form>
     </Dialog>

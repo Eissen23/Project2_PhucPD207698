@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import LanguageSelect from '@/components/LanguageSelect.vue'
 import Alert from '@/components/ui/Alert.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import { useI18n } from '@/i18n'
 import { usePermission, type Permission } from '@/permissions'
 import { useAuthStore } from '@/stores/auth'
 
 interface NavItem {
-  label: string
+  labelKey: string
   routeName: string
   permission?: Permission
 }
@@ -17,13 +19,14 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const { can, isTeacher, hasProfile } = usePermission()
+const { t } = useI18n()
 
 const navItems: NavItem[] = [
-  { label: 'Dashboard', routeName: 'dashboard' },
-  { label: 'Profile & Classes', routeName: 'profile', permission: 'profile:view' },
-  { label: 'Subjects', routeName: 'subjects', permission: 'subjects:view' },
-  { label: 'Groups & Tasks', routeName: 'groups', permission: 'groups:view' },
-  { label: 'Meetings & Reports', routeName: 'meetings', permission: 'meetings:view' },
+  { labelKey: 'nav.dashboard', routeName: 'dashboard' },
+  { labelKey: 'nav.profile', routeName: 'profile', permission: 'profile:view' },
+  { labelKey: 'nav.subjects', routeName: 'subjects', permission: 'subjects:view' },
+  { labelKey: 'nav.groups', routeName: 'groups', permission: 'groups:view' },
+  { labelKey: 'nav.meetings', routeName: 'meetings', permission: 'meetings:view' },
 ]
 
 const visibleNavItems = computed(() =>
@@ -42,10 +45,10 @@ async function handleLogout() {
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3">
         <div class="flex flex-wrap items-center gap-6">
           <router-link :to="{ name: 'dashboard' }" class="text-base font-bold tracking-tight">
-            Quản Lý Đồ Án
+            {{ t('common.appName') }}
           </router-link>
 
-          <nav class="flex flex-wrap items-center gap-1" aria-label="Primary">
+          <nav class="flex flex-wrap items-center gap-1" :aria-label="t('nav.primaryAriaLabel')">
             <router-link
               v-for="item in visibleNavItems"
               :key="item.routeName"
@@ -57,7 +60,7 @@ async function handleLogout() {
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
               "
             >
-              {{ item.label }}
+              {{ t(item.labelKey) }}
             </router-link>
           </nav>
         </div>
@@ -66,21 +69,26 @@ async function handleLogout() {
           <template v-if="auth.user">
             <span class="text-sm font-medium">{{ auth.user.full_name }}</span>
             <Badge :variant="isTeacher ? 'info' : 'success'">
-              {{ isTeacher ? 'Teacher' : 'Student' }}
+              {{ isTeacher ? t('common.teacher') : t('common.student') }}
             </Badge>
           </template>
-          <Button variant="outline" size="sm" @click="handleLogout">Log out</Button>
+          <Button variant="outline" size="sm" @click="handleLogout">{{ t('layout.logOut') }}</Button>
+          <LanguageSelect />
         </div>
       </div>
     </header>
 
     <main class="mx-auto w-full max-w-6xl flex-1 px-6 py-6 space-y-6">
       <Alert v-if="auth.user && !hasProfile && route.name !== 'profile'" variant="warning">
-        Your {{ isTeacher ? 'teacher' : 'student' }} profile is incomplete.
+        {{
+          t('layout.incompleteProfilePrefix', {
+            role: isTeacher ? t('common.teacherLower') : t('common.studentLower'),
+          })
+        }}
         <router-link :to="{ name: 'profile' }" class="font-semibold underline">
-          Complete your profile now
+          {{ t('layout.incompleteProfileLink') }}
         </router-link>
-        before using role-specific features.
+        {{ t('layout.incompleteProfileSuffix') }}
       </Alert>
 
       <slot />

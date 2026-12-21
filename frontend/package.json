@@ -13,6 +13,7 @@
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "axios": "^1.7.9",
+    "i18next": "^27.2.16",
     "pinia": "^2.3.0",
     "shadcn-vue": "^2.9.0",
     "tailwindcss": "^4.3.5",

@@ -16,6 +16,7 @@ import { extractApiErrorMessage } from '@/api/client'
 import { groupsApi } from '@/api/groups'
 import { subjectsApi } from '@/api/subjects'
 import AppLayout from '@/layouts/AppLayout.vue'
+import { useI18n } from '@/i18n'
 import { usePermission } from '@/permissions'
 import type {
   GroupMember,
@@ -27,6 +28,7 @@ import type {
 
 const { toast } = useToast()
 const { can } = usePermission()
+const { t } = useI18n()
 
 const groups = ref<StudentGroup[]>([])
 const teacherSubjects = ref<TeacherSubject[]>([])
@@ -89,7 +91,7 @@ async function loadGroups() {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Failed to load groups',
+      title: t('groups.failedLoadGroups'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -109,13 +111,16 @@ async function handleLookupGroup() {
     selectedGroup.value = res.data
     toast({
       variant: 'info',
-      title: 'Group Loaded',
-      description: `Selected group #${res.data.id}: ${res.data.project_title}`,
+      title: t('groups.groupLoaded'),
+      description: t('groups.groupLoadedDesc', {
+        id: res.data.id,
+        title: res.data.project_title,
+      }),
     })
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Group Lookup Failed',
+      title: t('groups.groupLookupFailed'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -146,7 +151,7 @@ async function loadGroupDetails(groupId: number) {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Failed to load group details',
+      title: t('groups.failedLoadDetails'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -177,13 +182,13 @@ async function handleCreateGroup() {
       description: newGroupDescription.value.trim() || null,
       term: Number(newGroupTerm.value),
       status: newGroupStatus.value,
-      tags: parsedTags.length > 0 ? parsedTags : ['Basic projects'],
+      tags: parsedTags.length > 0 ? parsedTags : [t('groups.defaultTag')],
       teacher_subject: newGroupTeacherSubject.value ? Number(newGroupTeacherSubject.value) : null,
     })
     toast({
       variant: 'success',
-      title: 'Group Created',
-      description: res.message ?? 'Successfully added student group.',
+      title: t('groups.groupCreated'),
+      description: res.message ?? t('groups.groupCreatedDesc'),
     })
     showGroupDialog.value = false
     newGroupTitle.value = ''
@@ -193,7 +198,7 @@ async function handleCreateGroup() {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Create Group Failed',
+      title: t('groups.createGroupFailed'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -211,8 +216,8 @@ async function handleAddMember() {
     })
     toast({
       variant: 'success',
-      title: 'Group Member',
-      description: res.message ?? 'Member added to group.',
+      title: t('groups.groupMemberToast'),
+      description: res.message ?? t('groups.memberAddedDesc'),
     })
     showMemberDialog.value = false
     memberStudentId.value = ''
@@ -220,7 +225,7 @@ async function handleAddMember() {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Add Member Failed',
+      title: t('groups.addMemberFailed'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -267,8 +272,8 @@ async function handleSaveTask() {
       })
       toast({
         variant: 'success',
-        title: 'Task Updated',
-        description: res.message ?? 'Task updated successfully.',
+        title: t('groups.taskUpdated'),
+        description: res.message ?? t('groups.taskUpdatedDesc'),
       })
     } else {
       const res = await groupsApi.createTask({
@@ -281,8 +286,8 @@ async function handleSaveTask() {
       })
       toast({
         variant: 'success',
-        title: 'Task Created',
-        description: res.message ?? 'Task created successfully.',
+        title: t('groups.taskCreated'),
+        description: res.message ?? t('groups.taskCreatedDesc'),
       })
     }
     showTaskDialog.value = false
@@ -290,7 +295,7 @@ async function handleSaveTask() {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Task Save Failed',
+      title: t('groups.taskSaveFailed'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -307,9 +312,9 @@ onMounted(async () => {
   <AppLayout>
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight">Groups &amp; Project Tasks</h1>
+        <h1 class="text-2xl font-bold tracking-tight">{{ t('groups.title') }}</h1>
         <p class="text-sm text-muted-foreground">
-          Endpoints: <code>/groups/</code>, <code>/groups/member</code>,
+          {{ t('common.endpoints') }}: <code>/groups/</code>, <code>/groups/member</code>,
           <code>/groups/tasks</code>
         </p>
       </div>
@@ -318,21 +323,23 @@ onMounted(async () => {
           v-model="lookupGroupId"
           type="number"
           min="1"
-          placeholder="Group ID"
+          :placeholder="t('groups.groupIdPlaceholder')"
           class="w-28"
         />
-        <Button variant="outline" size="sm" @click="handleLookupGroup">Find</Button>
+        <Button variant="outline" size="sm" @click="handleLookupGroup">
+          {{ t('groups.find') }}
+        </Button>
         <Button v-permission="'groups:create'" size="sm" @click="showGroupDialog = true">
-          New Group
+          {{ t('groups.newGroup') }}
         </Button>
       </div>
     </div>
 
     <Card>
       <CardHeader class="flex-row items-center justify-between space-y-0">
-        <CardTitle>Student Groups</CardTitle>
+        <CardTitle>{{ t('groups.studentGroups') }}</CardTitle>
         <Button variant="outline" size="sm" :loading="loadingGroups" @click="loadGroups">
-          Refresh
+          {{ t('common.refresh') }}
         </Button>
       </CardHeader>
       <CardContent>
@@ -340,17 +347,17 @@ onMounted(async () => {
           <table class="w-full text-sm">
             <thead class="border-b bg-muted/50 text-left">
               <tr>
-                <th class="px-4 py-2.5 font-medium">ID</th>
-                <th class="px-4 py-2.5 font-medium">Project Title</th>
-                <th class="px-4 py-2.5 font-medium">Term</th>
-                <th class="px-4 py-2.5 font-medium">Status</th>
-                <th class="px-4 py-2.5 font-medium">Tags</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('common.id') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('groups.projectTitle') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('groups.term') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('common.status') }}</th>
+                <th class="px-4 py-2.5 font-medium">{{ t('groups.tags') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="groups.length === 0">
                 <td colspan="5" class="px-4 py-6 text-center text-muted-foreground">
-                  {{ loadingGroups ? 'Loading groups...' : 'No groups found.' }}
+                  {{ loadingGroups ? t('groups.loadingGroups') : t('groups.noGroupsFound') }}
                 </td>
               </tr>
               <tr
@@ -381,8 +388,15 @@ onMounted(async () => {
     <Card v-if="selectedGroup">
       <CardHeader class="flex-row flex-wrap items-center justify-between gap-4 space-y-0">
         <div>
-          <CardTitle>Group #{{ selectedGroup.id }}: {{ selectedGroup.project_title }}</CardTitle>
-          <CardDescription>{{ selectedGroup.description || 'No description' }}</CardDescription>
+          <CardTitle>
+            {{
+              t('groups.groupHeader', {
+                id: selectedGroup.id,
+                title: selectedGroup.project_title,
+              })
+            }}
+          </CardTitle>
+          <CardDescription>{{ selectedGroup.description || t('groups.noDescription') }}</CardDescription>
         </div>
 
         <div class="inline-flex rounded-lg border bg-muted p-1">
@@ -396,7 +410,7 @@ onMounted(async () => {
             "
             @click="activeTab = 'members'"
           >
-            Members
+            {{ t('groups.members') }}
           </button>
           <button
             type="button"
@@ -408,7 +422,7 @@ onMounted(async () => {
             "
             @click="activeTab = 'tasks'"
           >
-            Project Tasks
+            {{ t('groups.projectTasks') }}
           </button>
         </div>
       </CardHeader>
@@ -416,13 +430,13 @@ onMounted(async () => {
       <CardContent>
         <div v-if="activeTab === 'members'" class="space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-semibold">Members in Group</span>
+            <span class="text-sm font-semibold">{{ t('groups.membersInGroup') }}</span>
             <Button
               v-permission="'group-members:add'"
               size="sm"
               @click="showMemberDialog = true"
             >
-              Add Member
+              {{ t('groups.addMember') }}
             </Button>
           </div>
 
@@ -430,15 +444,15 @@ onMounted(async () => {
             <table class="w-full text-sm">
               <thead class="border-b bg-muted/50 text-left">
                 <tr>
-                  <th class="px-4 py-2.5 font-medium">Membership ID</th>
-                  <th class="px-4 py-2.5 font-medium">Student ID</th>
-                  <th class="px-4 py-2.5 font-medium">Group ID</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('groups.membershipId') }}</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('groups.studentId') }}</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('groups.groupId') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-if="members.length === 0">
                   <td colspan="3" class="px-4 py-6 text-center text-muted-foreground">
-                    {{ loadingMembers ? 'Loading members...' : 'No members in this group yet.' }}
+                    {{ loadingMembers ? t('groups.loadingMembers') : t('groups.noMembers') }}
                   </td>
                 </tr>
                 <tr
@@ -457,9 +471,9 @@ onMounted(async () => {
 
         <div v-else class="space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-semibold">Project Tasks</span>
+            <span class="text-sm font-semibold">{{ t('groups.projectTasks') }}</span>
             <Button v-permission="'tasks:create'" size="sm" @click="openCreateTask">
-              New Task
+              {{ t('groups.newTask') }}
             </Button>
           </div>
 
@@ -467,40 +481,40 @@ onMounted(async () => {
             <table class="w-full text-sm">
               <thead class="border-b bg-muted/50 text-left">
                 <tr>
-                  <th class="px-4 py-2.5 font-medium">ID</th>
-                  <th class="px-4 py-2.5 font-medium">Task Name</th>
-                  <th class="px-4 py-2.5 font-medium">Description</th>
-                  <th class="px-4 py-2.5 font-medium">Assignee</th>
-                  <th class="px-4 py-2.5 font-medium">Parent</th>
-                  <th class="px-4 py-2.5 font-medium">Reference</th>
-                  <th class="px-4 py-2.5 font-medium">Actions</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('common.id') }}</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('groups.taskName') }}</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('common.description') }}</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('groups.assignee') }}</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('groups.parent') }}</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('groups.reference') }}</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('common.actions') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-if="tasks.length === 0">
                   <td colspan="7" class="px-4 py-6 text-center text-muted-foreground">
-                    {{ loadingTasks ? 'Loading tasks...' : 'No tasks for this group yet.' }}
+                    {{ loadingTasks ? t('groups.loadingTasks') : t('groups.noTasks') }}
                   </td>
                 </tr>
                 <tr
-                  v-for="t in tasks"
-                  :key="t.id"
+                  v-for="task in tasks"
+                  :key="task.id"
                   class="border-b last:border-0 hover:bg-muted/30"
                 >
-                  <td class="px-4 py-2.5">{{ t.id }}</td>
-                  <td class="px-4 py-2.5 font-medium">{{ t.name }}</td>
-                  <td class="px-4 py-2.5">{{ t.description || '—' }}</td>
-                  <td class="px-4 py-2.5">{{ t.assignee ?? '—' }}</td>
-                  <td class="px-4 py-2.5">{{ t.parent ?? '—' }}</td>
+                  <td class="px-4 py-2.5">{{ task.id }}</td>
+                  <td class="px-4 py-2.5 font-medium">{{ task.name }}</td>
+                  <td class="px-4 py-2.5">{{ task.description || '—' }}</td>
+                  <td class="px-4 py-2.5">{{ task.assignee ?? '—' }}</td>
+                  <td class="px-4 py-2.5">{{ task.parent ?? '—' }}</td>
                   <td class="px-4 py-2.5">
                     <a
-                      v-if="t.reference_url"
-                      :href="t.reference_url"
+                      v-if="task.reference_url"
+                      :href="task.reference_url"
                       target="_blank"
                       rel="noopener noreferrer"
                       class="font-medium underline"
                     >
-                      Link
+                      {{ t('common.link') }}
                     </a>
                     <span v-else>—</span>
                   </td>
@@ -509,9 +523,9 @@ onMounted(async () => {
                       v-permission="'tasks:update'"
                       variant="outline"
                       size="sm"
-                      @click="openEditTask(t)"
+                      @click="openEditTask(task)"
                     >
-                      Edit
+                      {{ t('common.edit') }}
                     </Button>
                   </td>
                 </tr>
@@ -522,60 +536,66 @@ onMounted(async () => {
       </CardContent>
     </Card>
 
-    <Dialog v-model:open="showGroupDialog" title="Create Student Group">
+    <Dialog v-model:open="showGroupDialog" :title="t('groups.createGroupTitle')">
       <form class="space-y-4" @submit.prevent="handleCreateGroup">
         <div class="space-y-1.5">
-          <label for="grp-title" class="text-sm font-medium">Project Title</label>
+          <label for="grp-title" class="text-sm font-medium">{{ t('groups.projectTitle') }}</label>
           <Input id="grp-title" v-model="newGroupTitle" required />
         </div>
         <div class="space-y-1.5">
-          <label for="grp-desc" class="text-sm font-medium">Description</label>
+          <label for="grp-desc" class="text-sm font-medium">{{ t('common.description') }}</label>
           <Textarea id="grp-desc" v-model="newGroupDescription" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div class="space-y-1.5">
-            <label for="grp-term" class="text-sm font-medium">Term</label>
+            <label for="grp-term" class="text-sm font-medium">{{ t('groups.term') }}</label>
             <Input id="grp-term" v-model="newGroupTerm" type="number" min="1" required />
           </div>
           <div class="space-y-1.5">
-            <label for="grp-status" class="text-sm font-medium">Status</label>
+            <label for="grp-status" class="text-sm font-medium">{{ t('common.status') }}</label>
             <Select id="grp-status" v-model="newGroupStatus">
-              <option value="AT">Active (AT)</option>
-              <option value="FG">Finished (FG)</option>
-              <option value="DF">Disqualified (DF)</option>
+              <option value="AT">{{ t('status.group.AT') }}</option>
+              <option value="FG">{{ t('status.group.FG') }}</option>
+              <option value="DF">{{ t('status.group.DF') }}</option>
             </Select>
           </div>
         </div>
         <div class="space-y-1.5">
-          <label for="grp-tags" class="text-sm font-medium">Tags (comma-separated)</label>
+          <label for="grp-tags" class="text-sm font-medium">{{ t('groups.tagsLabel') }}</label>
           <Input id="grp-tags" v-model="newGroupTags" />
         </div>
         <div class="space-y-1.5">
-          <label for="grp-ts" class="text-sm font-medium">Teacher Subject (optional)</label>
+          <label for="grp-ts" class="text-sm font-medium">{{
+            t('groups.teacherSubjectLabel')
+          }}</label>
           <Select id="grp-ts" v-model="newGroupTeacherSubject">
-            <option value="">None</option>
+            <option value="">{{ t('common.none') }}</option>
             <option v-for="ts in teacherSubjects" :key="ts.id" :value="String(ts.id)">
-              {{ ts.subject_name ?? 'Subject' }} (#{{ ts.id }})
+              {{ ts.subject_name ?? t('groups.subjectFallback') }} (#{{ ts.id }})
             </option>
           </Select>
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <Button variant="outline" type="button" @click="showGroupDialog = false">Cancel</Button>
-          <Button type="submit" :loading="creatingGroup">Create Group</Button>
+          <Button variant="outline" type="button" @click="showGroupDialog = false">
+            {{ t('common.cancel') }}
+          </Button>
+          <Button type="submit" :loading="creatingGroup">{{ t('groups.createGroup') }}</Button>
         </div>
       </form>
     </Dialog>
 
-    <Dialog v-model:open="showMemberDialog" title="Add Group Member">
+    <Dialog v-model:open="showMemberDialog" :title="t('groups.addMemberTitle')">
       <form class="space-y-4" @submit.prevent="handleAddMember">
         <div class="space-y-1.5">
-          <label for="mem-student" class="text-sm font-medium">Student ID</label>
+          <label for="mem-student" class="text-sm font-medium">{{ t('groups.studentId') }}</label>
           <Input id="mem-student" v-model="memberStudentId" type="number" min="1" required />
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <Button variant="outline" type="button" @click="showMemberDialog = false">Cancel</Button>
+          <Button variant="outline" type="button" @click="showMemberDialog = false">
+            {{ t('common.cancel') }}
+          </Button>
           <Button type="submit" :disabled="!memberStudentId" :loading="addingMember">
-            Add Member
+            {{ t('groups.addMember') }}
           </Button>
         </div>
       </form>
@@ -583,42 +603,48 @@ onMounted(async () => {
 
     <Dialog
       v-model:open="showTaskDialog"
-      :title="editingTaskId !== null ? 'Edit Project Task' : 'Create Project Task'"
+      :title="editingTaskId !== null ? t('groups.editTaskTitle') : t('groups.createTaskTitle')"
     >
       <form class="space-y-4" @submit.prevent="handleSaveTask">
         <div class="space-y-1.5">
-          <label for="task-name" class="text-sm font-medium">Task Name</label>
+          <label for="task-name" class="text-sm font-medium">{{ t('groups.taskName') }}</label>
           <Input id="task-name" v-model="taskName" maxlength="100" required />
         </div>
         <div class="space-y-1.5">
-          <label for="task-desc" class="text-sm font-medium">Description</label>
+          <label for="task-desc" class="text-sm font-medium">{{ t('common.description') }}</label>
           <Textarea id="task-desc" v-model="taskDescription" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div class="space-y-1.5">
-            <label for="task-parent" class="text-sm font-medium">Parent Task (optional)</label>
+            <label for="task-parent" class="text-sm font-medium">{{
+              t('groups.parentTaskLabel')
+            }}</label>
             <Select id="task-parent" v-model="taskParentId">
-              <option value="">None</option>
-              <option v-for="t in taskParentOptions" :key="t.id" :value="String(t.id)">
-                {{ t.name }}
+              <option value="">{{ t('common.none') }}</option>
+              <option v-for="pt in taskParentOptions" :key="pt.id" :value="String(pt.id)">
+                {{ pt.name }}
               </option>
             </Select>
           </div>
           <div class="space-y-1.5">
             <label for="task-assignee" class="text-sm font-medium">
-              Assignee Student ID (optional)
+              {{ t('groups.assigneeIdLabel') }}
             </label>
             <Input id="task-assignee" v-model="taskAssigneeId" type="number" min="1" />
           </div>
         </div>
         <div class="space-y-1.5">
-          <label for="task-url" class="text-sm font-medium">Reference URL (optional)</label>
+          <label for="task-url" class="text-sm font-medium">{{
+            t('groups.referenceUrlLabel')
+          }}</label>
           <Input id="task-url" v-model="taskReferenceUrl" type="url" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <Button variant="outline" type="button" @click="showTaskDialog = false">Cancel</Button>
+          <Button variant="outline" type="button" @click="showTaskDialog = false">
+            {{ t('common.cancel') }}
+          </Button>
           <Button type="submit" :loading="savingTask">
-            {{ editingTaskId !== null ? 'Save Changes' : 'Create Task' }}
+            {{ editingTaskId !== null ? t('groups.saveChanges') : t('groups.createTask') }}
           </Button>
         </div>
       </form>

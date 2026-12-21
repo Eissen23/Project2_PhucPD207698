@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import LanguageSelect from '@/components/LanguageSelect.vue'
 import Alert from '@/components/ui/Alert.vue'
 import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
@@ -12,11 +13,13 @@ import Checkbox from '@/components/ui/Checkbox.vue'
 import Input from '@/components/ui/Input.vue'
 import { useToast } from '@/components/ui/toast'
 import { extractApiErrorMessage } from '@/api/client'
+import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
 const { toast } = useToast()
 const auth = useAuthStore()
+const { t } = useI18n()
 
 const fullName = ref('')
 const email = ref('')
@@ -29,7 +32,7 @@ const loading = ref(false)
 async function handleSubmit() {
   errorMessage.value = ''
   if (password.value !== rePassword.value) {
-    errorMessage.value = 'Passwords do not match.'
+    errorMessage.value = t('auth.passwordsMismatch')
     return
   }
 
@@ -44,12 +47,12 @@ async function handleSubmit() {
     })
     toast({
       variant: 'success',
-      title: 'Account created',
-      description: 'You can now sign in with your new account.',
+      title: t('auth.accountCreatedToast'),
+      description: t('auth.accountCreatedDesc'),
     })
     await router.push({ name: 'login' })
   } catch (err: unknown) {
-    errorMessage.value = extractApiErrorMessage(err, 'Could not create account.')
+    errorMessage.value = extractApiErrorMessage(err, t('auth.createAccountFailed'))
   } finally {
     loading.value = false
   }
@@ -57,22 +60,30 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <main class="min-h-screen grid place-items-center bg-muted/40 p-4">
+  <main class="relative min-h-screen grid place-items-center bg-muted/40 p-4">
+    <div class="absolute right-4 top-4">
+      <LanguageSelect />
+    </div>
     <Card class="w-full max-w-md">
       <CardHeader>
-        <CardTitle class="text-2xl">Create account</CardTitle>
-        <CardDescription>Quản Lý Đồ Án</CardDescription>
+        <CardTitle class="text-2xl">{{ t('auth.signupTitle') }}</CardTitle>
+        <CardDescription>{{ t('common.appName') }}</CardDescription>
       </CardHeader>
 
       <CardContent>
         <form class="space-y-4" @submit.prevent="handleSubmit">
           <div class="space-y-1.5">
-            <label for="signup-name" class="text-sm font-medium">Full name</label>
-            <Input id="signup-name" v-model="fullName" placeholder="Nguyen Van A" required />
+            <label for="signup-name" class="text-sm font-medium">{{ t('auth.fullName') }}</label>
+            <Input
+              id="signup-name"
+              v-model="fullName"
+              :placeholder="t('auth.fullNamePlaceholder')"
+              required
+            />
           </div>
 
           <div class="space-y-1.5">
-            <label for="signup-email" class="text-sm font-medium">Email</label>
+            <label for="signup-email" class="text-sm font-medium">{{ t('auth.email') }}</label>
             <Input
               id="signup-email"
               v-model="email"
@@ -84,7 +95,7 @@ async function handleSubmit() {
           </div>
 
           <div class="space-y-1.5">
-            <label for="signup-password" class="text-sm font-medium">Password</label>
+            <label for="signup-password" class="text-sm font-medium">{{ t('auth.password') }}</label>
             <Input
               id="signup-password"
               v-model="password"
@@ -96,7 +107,9 @@ async function handleSubmit() {
           </div>
 
           <div class="space-y-1.5">
-            <label for="signup-repassword" class="text-sm font-medium">Confirm password</label>
+            <label for="signup-repassword" class="text-sm font-medium">{{
+              t('auth.confirmPassword')
+            }}</label>
             <Input
               id="signup-repassword"
               v-model="rePassword"
@@ -110,7 +123,7 @@ async function handleSubmit() {
           <div class="flex items-center gap-2">
             <Checkbox id="signup-teacher" v-model="isTeacher" />
             <label for="signup-teacher" class="text-sm font-medium cursor-pointer">
-              Register as teacher
+              {{ t('auth.registerAsTeacher') }}
             </label>
           </div>
 
@@ -119,14 +132,14 @@ async function handleSubmit() {
           </Alert>
 
           <Button type="submit" class="w-full" :loading="loading">
-            {{ loading ? 'Creating account...' : 'Sign up' }}
+            {{ loading ? t('auth.creatingAccount') : t('auth.signUp') }}
           </Button>
         </form>
 
         <p class="mt-5 text-center text-sm text-muted-foreground">
-          Already have an account?
+          {{ t('auth.hasAccount') }}
           <router-link :to="{ name: 'login' }" class="font-medium text-foreground underline">
-            Sign in
+            {{ t('auth.signIn') }}
           </router-link>
         </p>
       </CardContent>

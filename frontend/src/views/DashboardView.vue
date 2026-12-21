@@ -11,6 +11,7 @@ import CardTitle from '@/components/ui/CardTitle.vue'
 import { useToast } from '@/components/ui/toast'
 import { extractApiErrorMessage } from '@/api/client'
 import AppLayout from '@/layouts/AppLayout.vue'
+import { useI18n } from '@/i18n'
 import { usePermission } from '@/permissions'
 import { useAuthStore } from '@/stores/auth'
 
@@ -18,6 +19,7 @@ const router = useRouter()
 const { toast } = useToast()
 const auth = useAuthStore()
 const { isTeacher, hasProfile } = usePermission()
+const { t, locale } = useI18n()
 
 const refreshing = ref(false)
 const reloadingMe = ref(false)
@@ -25,9 +27,9 @@ const reloadingMe = ref(false)
 const tokenExpiryDisplay = computed(() => {
   const exp = auth.jwtPayload?.exp
   if (exp) {
-    return new Date(exp * 1000).toLocaleString()
+    return new Date(exp * 1000).toLocaleString(locale.value === 'vi' ? 'vi-VN' : 'en-US')
   }
-  return auth.accessExpires ?? 'Unknown'
+  return auth.accessExpires ?? t('common.unknown')
 })
 
 async function handleRefreshToken() {
@@ -37,14 +39,14 @@ async function handleRefreshToken() {
     if (ok) {
       toast({
         variant: 'success',
-        title: 'JWT Refreshed',
-        description: 'Access token refreshed via /token/token/refresh/.',
+        title: t('dashboard.jwtRefreshed'),
+        description: t('dashboard.jwtRefreshedDesc'),
       })
     } else {
       toast({
         variant: 'error',
-        title: 'Refresh Failed',
-        description: 'Session expired. Please sign in again.',
+        title: t('dashboard.refreshFailed'),
+        description: t('dashboard.refreshFailedDesc'),
       })
       await router.push({ name: 'login' })
     }
@@ -59,13 +61,13 @@ async function handleReloadMe() {
     await auth.fetchMe()
     toast({
       variant: 'info',
-      title: 'User Reloaded',
-      description: 'Fetched latest user & profile from /auth/user/me.',
+      title: t('dashboard.userReloaded'),
+      description: t('dashboard.userReloadedDesc'),
     })
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Error',
+      title: t('common.error'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -77,35 +79,35 @@ async function handleReloadMe() {
 <template>
   <AppLayout>
     <div>
-      <h1 class="text-2xl font-bold tracking-tight">Dashboard</h1>
+      <h1 class="text-2xl font-bold tracking-tight">{{ t('dashboard.title') }}</h1>
       <p class="text-sm text-muted-foreground">
-        Overview of your account, JWT session, and role-based workspace
+        {{ t('dashboard.subtitle') }}
       </p>
     </div>
 
     <div class="grid gap-4 md:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>Account &amp; Role</CardTitle>
+          <CardTitle>{{ t('dashboard.accountRole') }}</CardTitle>
         </CardHeader>
         <CardContent v-if="auth.user" class="space-y-3 text-sm">
-          <div><span class="font-semibold">Name:</span> {{ auth.user.full_name }}</div>
-          <div><span class="font-semibold">Email:</span> {{ auth.user.email }}</div>
+          <div><span class="font-semibold">{{ t('dashboard.name') }}</span> {{ auth.user.full_name }}</div>
+          <div><span class="font-semibold">{{ t('dashboard.email') }}</span> {{ auth.user.email }}</div>
           <div class="flex flex-wrap items-center gap-2">
-            <span class="font-semibold">Role:</span>
+            <span class="font-semibold">{{ t('dashboard.role') }}</span>
             <Badge :variant="isTeacher ? 'info' : 'success'">
-              {{ isTeacher ? 'Teacher' : 'Student' }}
+              {{ isTeacher ? t('common.teacher') : t('common.student') }}
             </Badge>
             <Badge :variant="hasProfile ? 'success' : 'warning'">
-              {{ hasProfile ? 'Profile Complete' : 'Profile Missing' }}
+              {{ hasProfile ? t('dashboard.profileComplete') : t('dashboard.profileMissing') }}
             </Badge>
           </div>
           <div class="flex flex-wrap gap-2 pt-2">
             <Button variant="outline" size="sm" :loading="reloadingMe" @click="handleReloadMe">
-              Reload /auth/user/me
+              {{ t('dashboard.reloadMe') }}
             </Button>
             <Button size="sm" @click="router.push({ name: 'profile' })">
-              Open Profile &amp; Classes
+              {{ t('dashboard.openProfileClasses') }}
             </Button>
           </div>
         </CardContent>
@@ -113,24 +115,24 @@ async function handleReloadMe() {
 
       <Card>
         <CardHeader>
-          <CardTitle>JWT Session</CardTitle>
+          <CardTitle>{{ t('dashboard.jwtSession') }}</CardTitle>
         </CardHeader>
         <CardContent class="space-y-3 text-sm">
           <div>
-            <span class="font-semibold">Token Subject (user_id):</span>
+            <span class="font-semibold">{{ t('dashboard.tokenSubject') }}</span>
             {{ auth.jwtPayload?.user_id ?? '—' }}
           </div>
           <div>
-            <span class="font-semibold">Access Expires:</span>
+            <span class="font-semibold">{{ t('dashboard.accessExpires') }}</span>
             {{ tokenExpiryDisplay }}
           </div>
           <div>
-            <span class="font-semibold">Refresh Expires:</span>
-            {{ auth.refreshExpires ?? 'Stored in JWT' }}
+            <span class="font-semibold">{{ t('dashboard.refreshExpires') }}</span>
+            {{ auth.refreshExpires ?? t('dashboard.storedInJwt') }}
           </div>
           <div class="pt-2">
             <Button variant="secondary" size="sm" :loading="refreshing" @click="handleRefreshToken">
-              Refresh Access Token
+              {{ t('dashboard.refreshAccessToken') }}
             </Button>
           </div>
         </CardContent>
@@ -140,36 +142,36 @@ async function handleReloadMe() {
     <div class="grid gap-4 md:grid-cols-3">
       <Card v-permission="'subjects:view'">
         <CardHeader>
-          <CardTitle>Subjects</CardTitle>
-          <CardDescription>Manage subjects &amp; teacher assignments</CardDescription>
+          <CardTitle>{{ t('nav.subjects') }}</CardTitle>
+          <CardDescription>{{ t('dashboard.subjectsDesc') }}</CardDescription>
         </CardHeader>
         <CardContent>
           <Button variant="outline" size="sm" @click="router.push({ name: 'subjects' })">
-            Go to Subjects
+            {{ t('dashboard.goToSubjects') }}
           </Button>
         </CardContent>
       </Card>
 
       <Card v-permission="'groups:view'">
         <CardHeader>
-          <CardTitle>Groups &amp; Tasks</CardTitle>
-          <CardDescription>Student groups, members, and project tasks</CardDescription>
+          <CardTitle>{{ t('nav.groups') }}</CardTitle>
+          <CardDescription>{{ t('dashboard.groupsDesc') }}</CardDescription>
         </CardHeader>
         <CardContent>
           <Button variant="outline" size="sm" @click="router.push({ name: 'groups' })">
-            Go to Groups
+            {{ t('dashboard.goToGroups') }}
           </Button>
         </CardContent>
       </Card>
 
       <Card v-permission="'meetings:view'">
         <CardHeader>
-          <CardTitle>Meetings &amp; Reports</CardTitle>
-          <CardDescription>Schedule meetings and submit progress reports</CardDescription>
+          <CardTitle>{{ t('nav.meetings') }}</CardTitle>
+          <CardDescription>{{ t('dashboard.meetingsDesc') }}</CardDescription>
         </CardHeader>
         <CardContent>
           <Button variant="outline" size="sm" @click="router.push({ name: 'meetings' })">
-            Go to Meetings
+            {{ t('dashboard.goToMeetings') }}
           </Button>
         </CardContent>
       </Card>

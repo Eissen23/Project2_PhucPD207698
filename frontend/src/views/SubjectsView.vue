@@ -12,11 +12,13 @@ import { useToast } from '@/components/ui/toast'
 import { extractApiErrorMessage } from '@/api/client'
 import { subjectsApi } from '@/api/subjects'
 import AppLayout from '@/layouts/AppLayout.vue'
+import { useI18n } from '@/i18n'
 import { usePermission } from '@/permissions'
 import type { Subject, TeacherSubject } from '@/types/domain'
 
 const { toast } = useToast()
 const { can } = usePermission()
+const { t } = useI18n()
 
 const subjects = ref<Subject[]>([])
 const teacherSubjects = ref<TeacherSubject[]>([])
@@ -41,7 +43,7 @@ async function loadSubjects() {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Failed to load subjects',
+      title: t('subjects.failedLoadSubjects'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -58,7 +60,7 @@ async function loadTeacherSubjects() {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Failed to load teacher subjects',
+      title: t('subjects.failedLoadTeacherSubjects'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -72,8 +74,8 @@ async function handleCreateSubject() {
     const res = await subjectsApi.createSubject({ name: newSubjectName.value.trim() })
     toast({
       variant: 'success',
-      title: 'Subject Created',
-      description: res.message ?? 'Subject created successfully.',
+      title: t('subjects.subjectCreated'),
+      description: res.message ?? t('subjects.subjectCreatedDesc'),
     })
     showSubjectDialog.value = false
     newSubjectName.value = ''
@@ -81,7 +83,7 @@ async function handleCreateSubject() {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Create Subject Failed',
+      title: t('subjects.createSubjectFailed'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -96,8 +98,8 @@ async function handleAssignSubject() {
     const res = await subjectsApi.assignTeacherSubject({ subject: Number(selectedSubjectId.value) })
     toast({
       variant: 'success',
-      title: 'Subject Assigned',
-      description: res.message ?? 'Teacher subject assigned.',
+      title: t('subjects.subjectAssigned'),
+      description: res.message ?? t('subjects.subjectAssignedDesc'),
     })
     showAssignDialog.value = false
     selectedSubjectId.value = ''
@@ -105,7 +107,7 @@ async function handleAssignSubject() {
   } catch (err: unknown) {
     toast({
       variant: 'error',
-      title: 'Assignment Failed',
+      title: t('subjects.assignmentFailed'),
       description: extractApiErrorMessage(err),
     })
   } finally {
@@ -121,22 +123,23 @@ onMounted(async () => {
 <template>
   <AppLayout>
     <div>
-      <h1 class="text-2xl font-bold tracking-tight">Subjects</h1>
+      <h1 class="text-2xl font-bold tracking-tight">{{ t('subjects.title') }}</h1>
       <p class="text-sm text-muted-foreground">
-        Endpoints: <code>/teacher_subjects/subjects</code> &amp; <code>/teacher_subjects/</code>
+        {{ t('common.endpoints') }}: <code>/teacher_subjects/subjects</code> &amp;
+        <code>/teacher_subjects/</code>
       </p>
     </div>
 
     <div class="grid gap-4 md:grid-cols-2">
       <Card>
         <CardHeader class="flex-row items-center justify-between space-y-0">
-          <CardTitle>All Subjects</CardTitle>
+          <CardTitle>{{ t('subjects.allSubjects') }}</CardTitle>
           <div class="flex items-center gap-2">
             <Button variant="outline" size="sm" :loading="loadingSubjects" @click="loadSubjects">
-              Refresh
+              {{ t('common.refresh') }}
             </Button>
             <Button v-permission="'subjects:create'" size="sm" @click="showSubjectDialog = true">
-              New Subject
+              {{ t('subjects.newSubject') }}
             </Button>
           </div>
         </CardHeader>
@@ -145,14 +148,16 @@ onMounted(async () => {
             <table class="w-full text-sm">
               <thead class="border-b bg-muted/50 text-left">
                 <tr>
-                  <th class="px-4 py-2.5 font-medium">ID</th>
-                  <th class="px-4 py-2.5 font-medium">Name</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('common.id') }}</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('subjects.name') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-if="subjects.length === 0">
                   <td colspan="2" class="px-4 py-6 text-center text-muted-foreground">
-                    {{ loadingSubjects ? 'Loading subjects...' : 'No subjects found.' }}
+                    {{
+                      loadingSubjects ? t('subjects.loadingSubjects') : t('subjects.noSubjectsFound')
+                    }}
                   </td>
                 </tr>
                 <tr
@@ -171,7 +176,7 @@ onMounted(async () => {
 
       <Card v-permission="'teacher-subjects:view'">
         <CardHeader class="flex-row items-center justify-between space-y-0">
-          <CardTitle>My Teaching Subjects</CardTitle>
+          <CardTitle>{{ t('subjects.myTeachingSubjects') }}</CardTitle>
           <div class="flex items-center gap-2">
             <Button
               variant="outline"
@@ -179,14 +184,14 @@ onMounted(async () => {
               :loading="loadingTeacherSubjects"
               @click="loadTeacherSubjects"
             >
-              Refresh
+              {{ t('common.refresh') }}
             </Button>
             <Button
               v-permission="'teacher-subjects:create'"
               size="sm"
               @click="showAssignDialog = true"
             >
-              Assign Subject
+              {{ t('subjects.assignSubject') }}
             </Button>
           </div>
         </CardHeader>
@@ -195,9 +200,9 @@ onMounted(async () => {
             <table class="w-full text-sm">
               <thead class="border-b bg-muted/50 text-left">
                 <tr>
-                  <th class="px-4 py-2.5 font-medium">ID</th>
-                  <th class="px-4 py-2.5 font-medium">Subject</th>
-                  <th class="px-4 py-2.5 font-medium">Subject ID</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('common.id') }}</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('subjects.subject') }}</th>
+                  <th class="px-4 py-2.5 font-medium">{{ t('subjects.subjectId') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -205,8 +210,8 @@ onMounted(async () => {
                   <td colspan="3" class="px-4 py-6 text-center text-muted-foreground">
                     {{
                       loadingTeacherSubjects
-                        ? 'Loading assignments...'
-                        : 'No assigned subjects yet.'
+                        ? t('subjects.loadingAssignments')
+                        : t('subjects.noAssignments')
                     }}
                   </td>
                 </tr>
@@ -226,35 +231,41 @@ onMounted(async () => {
       </Card>
     </div>
 
-    <Dialog v-model:open="showSubjectDialog" title="Create Subject">
+    <Dialog v-model:open="showSubjectDialog" :title="t('subjects.createSubjectTitle')">
       <form class="space-y-4" @submit.prevent="handleCreateSubject">
         <div class="space-y-1.5">
-          <label for="subj-name" class="text-sm font-medium">Subject Name (max 20 chars)</label>
+          <label for="subj-name" class="text-sm font-medium">{{
+            t('subjects.subjectNameLabel')
+          }}</label>
           <Input id="subj-name" v-model="newSubjectName" maxlength="20" placeholder="IT4040" required />
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <Button variant="outline" type="button" @click="showSubjectDialog = false">
-            Cancel
+            {{ t('common.cancel') }}
           </Button>
-          <Button type="submit" :loading="creatingSubject">Create</Button>
+          <Button type="submit" :loading="creatingSubject">{{ t('common.create') }}</Button>
         </div>
       </form>
     </Dialog>
 
-    <Dialog v-model:open="showAssignDialog" title="Assign Subject to Me">
+    <Dialog v-model:open="showAssignDialog" :title="t('subjects.assignSubjectTitle')">
       <form class="space-y-4" @submit.prevent="handleAssignSubject">
         <div class="space-y-1.5">
-          <label for="assign-subj" class="text-sm font-medium">Subject</label>
+          <label for="assign-subj" class="text-sm font-medium">{{ t('subjects.subject') }}</label>
           <Select id="assign-subj" v-model="selectedSubjectId" required>
-            <option value="" disabled>Select a subject</option>
+            <option value="" disabled>{{ t('subjects.selectSubject') }}</option>
             <option v-for="s in subjects" :key="s.id" :value="String(s.id)">
               {{ s.name }}
             </option>
           </Select>
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <Button variant="outline" type="button" @click="showAssignDialog = false">Cancel</Button>
-          <Button type="submit" :disabled="!selectedSubjectId" :loading="assigning">Assign</Button>
+          <Button variant="outline" type="button" @click="showAssignDialog = false">
+            {{ t('common.cancel') }}
+          </Button>
+          <Button type="submit" :disabled="!selectedSubjectId" :loading="assigning">
+            {{ t('subjects.assign') }}
+          </Button>
         </div>
       </form>
     </Dialog>

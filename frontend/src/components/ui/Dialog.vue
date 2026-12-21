@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from 'vue'
+import { useI18n } from '@/i18n'
+
+const { t } = useI18n()
 
 interface Props {
   open: boolean
@@ -49,7 +52,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
           <button
             type="button"
             class="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer"
-            aria-label="Close"
+            :aria-label="t('common.close')"
             @click="close"
           >
             ✕

@@ -14,8 +14,16 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load environment-specific file (e.g. .env.dev, .env.prod) then fallback to .env.
+# First-loaded values win; real shell environment variables take highest precedence.
+DJANGO_ENV = os.environ.get('DJANGO_ENV', 'dev')
+load_dotenv(BASE_DIR / f'.env.{DJANGO_ENV}')
+load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production

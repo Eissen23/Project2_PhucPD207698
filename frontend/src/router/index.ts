@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { t } from '@/i18n'
 import { hasAllPermissions, type Permission } from '@/permissions'
 import { useAuthStore } from '@/stores/auth'
 
@@ -7,7 +8,7 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     guestOnly?: boolean
     permissions?: Permission[]
-    title?: string
+    titleKey?: string
   }
 }
 
@@ -18,7 +19,7 @@ const router = createRouter({
       path: '/',
       name: 'dashboard',
       component: () => import('@/views/DashboardView.vue'),
-      meta: { requiresAuth: true, title: 'Dashboard' },
+      meta: { requiresAuth: true, titleKey: 'routes.dashboard' },
     },
     {
       path: '/profile',
@@ -27,7 +28,7 @@ const router = createRouter({
       meta: {
         requiresAuth: true,
         permissions: ['profile:view', 'classes:view'],
-        title: 'Profile & Classes',
+        titleKey: 'routes.profile',
       },
     },
     {
@@ -37,7 +38,7 @@ const router = createRouter({
       meta: {
         requiresAuth: true,
         permissions: ['subjects:view'],
-        title: 'Subjects',
+        titleKey: 'routes.subjects',
       },
     },
     {
@@ -47,7 +48,7 @@ const router = createRouter({
       meta: {
         requiresAuth: true,
         permissions: ['groups:view'],
-        title: 'Groups & Tasks',
+        titleKey: 'routes.groups',
       },
     },
     {
@@ -57,32 +58,32 @@ const router = createRouter({
       meta: {
         requiresAuth: true,
         permissions: ['meetings:view', 'reports:view'],
-        title: 'Meetings & Reports',
+        titleKey: 'routes.meetings',
       },
     },
     {
       path: '/403',
       name: 'forbidden',
       component: () => import('@/views/ForbiddenView.vue'),
-      meta: { requiresAuth: true, title: 'Access Denied' },
+      meta: { requiresAuth: true, titleKey: 'routes.forbidden' },
     },
     {
       path: '/login',
       name: 'login',
       component: () => import('@/views/LoginView.vue'),
-      meta: { guestOnly: true, title: 'Sign in' },
+      meta: { guestOnly: true, titleKey: 'routes.login' },
     },
     {
       path: '/signup',
       name: 'signup',
       component: () => import('@/views/SignupView.vue'),
-      meta: { guestOnly: true, title: 'Create account' },
+      meta: { guestOnly: true, titleKey: 'routes.signup' },
     },
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/views/NotFoundView.vue'),
-      meta: { requiresAuth: true, title: 'Not Found' },
+      meta: { requiresAuth: true, titleKey: 'routes.notFound' },
     },
   ],
 })
@@ -119,9 +120,13 @@ router.beforeEach(async (to) => {
   }
 })
 
+export function updateDocumentTitle(titleKey?: string) {
+  const baseTitle = t('common.appName')
+  document.title = titleKey ? `${t(titleKey)} — ${baseTitle}` : baseTitle
+}
+
 router.afterEach((to) => {
-  const baseTitle = 'Quản Lý Đồ Án'
-  document.title = to.meta.title ? `${to.meta.title} — ${baseTitle}` : baseTitle
+  updateDocumentTitle(to.meta.titleKey)
 })
 
 export default router
