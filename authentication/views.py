@@ -10,6 +10,7 @@ from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.views import APIView
 
 from authentication.models import StudentClasses
+from authentication.permissions import is_admin, is_teacher
 from authentication.serializers import (
     CurrentUserSerializer,
     GroupSerializer,
@@ -82,7 +83,7 @@ class StudentClassesView(APIView):
         return ApiResponse.success(data=self.serializer_class(classes, many=True).data)
 
     def post(self, request):
-        if not request.user.is_teacher:
+        if not (is_teacher(request.user) or is_admin(request.user)):
             return ApiResponse.error(
                 'Only teachers are allowed',
                 status_code=status.HTTP_403_FORBIDDEN,

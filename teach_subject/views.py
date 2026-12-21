@@ -1,7 +1,7 @@
 from rest_framework import status
 from rest_framework.views import APIView
 
-from authentication.models import Teachers
+from authentication.permissions import is_admin, is_teacher
 from common.responses import ApiResponse
 from teach_subject.models import Subjects, TeacherSubjects
 from teach_subject.serializers import SubjectSerializer, TeacherSubjectSerializer
@@ -16,7 +16,7 @@ class SubjectsView(APIView):
         return ApiResponse.success(data=serializer.data)
 
     def post(self, request):
-        if not request.user.is_teacher:
+        if not (is_teacher(request.user) or is_admin(request.user)):
             return ApiResponse.error(
                 'Only teachers are allowed',
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -42,35 +42,24 @@ class TeacherSubjectsView(APIView):
     serializer_class = TeacherSubjectSerializer
 
     def get(self, request):
-        if not request.user.is_teacher:
+        if is_admin(request.user):
+            teacher_subjects = TeacherSubjects.objects.select_related('subject').all()
+        elif is_teacher(request.user):
+            teacher_subjects = TeacherSubjects.objects.filter(teacher=request.user).select_related('subject')
+        else:
             return ApiResponse.error(
                 'User does not have necessary permission',
                 status_code=status.HTTP_403_FORBIDDEN,
             )
 
-        teacher = Teachers.objects.filter(user_account=request.user).first()
-        if teacher is None:
-            return ApiResponse.error(
-                'Teacher profile not found',
-                status_code=status.HTTP_404_NOT_FOUND,
-            )
-
-        teacher_subjects = TeacherSubjects.objects.filter(teacher=teacher).select_related('subject')
         serializer = self.serializer_class(teacher_subjects, many=True)
         return ApiResponse.success(data=serializer.data)
 
     def post(self, request):
-        if not request.user.is_teacher:
+        if not (is_teacher(request.user) or is_admin(request.user)):
             return ApiResponse.error(
                 'User does not have necessary permission',
                 status_code=status.HTTP_403_FORBIDDEN,
-            )
-
-        teacher = Teachers.objects.filter(user_account=request.user).first()
-        if teacher is None:
-            return ApiResponse.error(
-                'Teacher profile not found',
-                status_code=status.HTTP_404_NOT_FOUND,
             )
 
         serializer = self.serializer_class(data=request.data)
@@ -89,7 +78,7 @@ class TeacherSubjectsView(APIView):
             )
 
         teacher_subject, created = TeacherSubjects.objects.get_or_create(
-            teacher=teacher,
+            teacher=request.user,
             subject=subject,
         )
         return ApiResponse.success(

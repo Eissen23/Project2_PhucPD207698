@@ -7,7 +7,7 @@ from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from authentication.models import Students, Teachers
+from authentication.permissions import ROLE_STUDENT, ROLE_TEACHER, assign_role_group
 from files.models import MediaFile
 from group.models import GroupMembers, ProjectTask, StudentGroups
 from meetings.models import Meetings, Reports
@@ -30,42 +30,42 @@ class MediaFilesApiTests(APITestCase):
             email='teacher1@example.com',
             full_name='Teacher One',
             password='Password123!',
-            is_teacher=True,
+            institute='SOICT',
         )
-        self.teacher = Teachers.objects.create(user_account=self.teacher_user, institute='SOICT')
+        assign_role_group(self.teacher_user, ROLE_TEACHER)
         subject = Subjects.objects.create(name='Project I')
-        teacher_subject = TeacherSubjects.objects.create(teacher=self.teacher, subject=subject)
+        teacher_subject = TeacherSubjects.objects.create(teacher=self.teacher_user, subject=subject)
 
         self.other_teacher_user = User.objects.create_user(
             email='teacher2@example.com',
             full_name='Teacher Two',
             password='Password123!',
-            is_teacher=True,
+            institute='SOICT',
         )
-        Teachers.objects.create(user_account=self.other_teacher_user, institute='SOICT')
+        assign_role_group(self.other_teacher_user, ROLE_TEACHER)
 
         self.student_user = User.objects.create_user(
             email='student1@example.com',
             full_name='Student One',
             password='Password123!',
-            is_teacher=False,
+            phone='0912345678',
         )
-        self.student = Students.objects.create(user_account=self.student_user, phone='0912345678')
+        assign_role_group(self.student_user, ROLE_STUDENT)
 
         self.other_student_user = User.objects.create_user(
             email='student2@example.com',
             full_name='Student Two',
             password='Password123!',
-            is_teacher=False,
+            phone='0987654321',
         )
-        Students.objects.create(user_account=self.other_student_user, phone='0987654321')
+        assign_role_group(self.other_student_user, ROLE_STUDENT)
 
         self.group = StudentGroups.objects.create(
             project_title='AI Scheduler',
             term=20261,
             teacher_subject=teacher_subject,
         )
-        GroupMembers.objects.create(group=self.group, student=self.student)
+        GroupMembers.objects.create(group=self.group, student=self.student_user)
 
         self.meeting = Meetings.objects.create(student_group=self.group, note='Week 1')
         self.report = Reports.objects.create(meeting=self.meeting, report='Initial progress')

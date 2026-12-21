@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from authentication.models import Teachers
+from authentication.permissions import ROLE_STUDENT, ROLE_TEACHER, assign_role_group
 
 User = get_user_model()
 
@@ -13,15 +13,15 @@ class TeachSubjectApiTests(APITestCase):
             email='teacher@example.com',
             full_name='Teacher One',
             password='Password123!',
-            is_teacher=True,
+            institute='SOICT',
         )
-        self.teacher = Teachers.objects.create(user_account=self.teacher_user, institute='SOICT')
+        assign_role_group(self.teacher_user, ROLE_TEACHER)
         self.student_user = User.objects.create_user(
             email='student@example.com',
             full_name='Student One',
             password='Password123!',
-            is_teacher=False,
         )
+        assign_role_group(self.student_user, ROLE_STUDENT)
 
     def test_subjects_and_teacher_subjects(self):
         self.client.force_authenticate(user=self.teacher_user)

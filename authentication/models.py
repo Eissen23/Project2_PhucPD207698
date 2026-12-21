@@ -11,28 +11,47 @@ class StudentClasses(Auditable):
     graduation_year = models.PositiveIntegerField()
 
 class UserAccount(AbstractBaseUser, PermissionsMixin, Auditable):
-    email = models.EmailField( max_length=254, unique= True )
+    email = models.EmailField(max_length=254, unique=True)
     full_name = models.CharField(max_length=254)
-    is_active = models.BooleanField(default= True)
+    is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
-    is_teacher = models.BooleanField(default=False)
+
+    # Student profile fields
+    phone = models.CharField(max_length=10, blank=True, null=True)
+    student_class = models.ForeignKey(
+        StudentClasses,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='students',
+    )
+
+    # Teacher profile fields
+    institute = models.CharField(max_length=100, blank=True, null=True)
+    joined_since = models.DateTimeField(blank=True, null=True)
+    status = models.CharField(
+        max_length=3,
+        blank=True,
+        null=True,
+        choices=TeacherStatus,
+        default=TeacherStatus.ACTIVE,
+    )
 
     objects = UserAccountManager()
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['full_name']
 
+    def has_role(self, role_name: str) -> bool:
+        return self.groups.filter(name=role_name).exists()
+
+    @property
+    def is_teacher(self) -> bool:
+        return self.has_role('Teacher')
+
+    @property
+    def is_student(self) -> bool:
+        return self.has_role('Student')
+
     def __str__(self):
         return self.email
-
-# Add foreign key for class(include major) *Not needed rn*
-class Students(Auditable):
-    phone = models.CharField( max_length=10, blank=True, null=True)
-    user_account = models.ForeignKey(UserAccount, models.CASCADE)
-    student_class = models.ForeignKey(StudentClasses, models.CASCADE, null=True)
-
-class Teachers(Auditable):
-    institute = models.CharField(max_length=100, blank=True, null=True)
-    joined_since = models.DateTimeField(blank=True, null=True)
-    status = models.CharField(max_length=3, blank=True, null=True, choices=TeacherStatus, default=TeacherStatus.ACTIVE)
-    user_account = models.ForeignKey(UserAccount, models.CASCADE)

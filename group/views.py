@@ -2,7 +2,7 @@ from django.db.models import Q
 from rest_framework import status
 from rest_framework.views import APIView
 
-from authentication.models import Students, Teachers
+from authentication.permissions import is_admin, is_student, is_teacher
 from common.responses import ApiResponse
 from group.models import GroupMembers, ProjectTask, StudentGroups
 from group.serializers import (
@@ -13,18 +13,14 @@ from group.serializers import (
 
 
 def _user_can_access_group(user, group):
-    if user.is_teacher:
+    if is_admin(user):
+        return True
+    if is_teacher(user):
         if group.teacher_subject is None:
             return group.created_by_id == user.id
-        teacher = Teachers.objects.filter(user_account=user).first()
-        if teacher is None:
-            return False
-        return group.teacher_subject.teacher_id == teacher.id
+        return group.teacher_subject.teacher_id == user.id
 
-    student = Students.objects.filter(user_account=user).first()
-    if student is None:
-        return False
-    return GroupMembers.objects.filter(group=group, student=student).exists()
+    return GroupMembers.objects.filter(group=group, student=user).exists()
 
 
 class GroupMembersView(APIView):
@@ -41,22 +37,20 @@ class GroupMembersView(APIView):
             if not _user_can_access_group(request.user, group):
                 return ApiResponse.error('User does not have necessary permission', status_code=status.HTTP_403_FORBIDDEN)
             queryset = queryset.filter(group=group)
-        elif request.user.is_teacher:
-            teacher = Teachers.objects.filter(user_account=request.user).first()
-            if teacher is None:
-                return ApiResponse.error('Teacher profile not found', status_code=status.HTTP_404_NOT_FOUND)
-            queryset = queryset.filter(group__teacher_subject__teacher=teacher)
+        elif is_admin(request.user):
+            pass
+        elif is_teacher(request.user):
+            queryset = queryset.filter(group__teacher_subject__teacher=request.user)
+        elif is_student(request.user):
+            queryset = queryset.filter(student=request.user)
         else:
-            student = Students.objects.filter(user_account=request.user).first()
-            if student is None:
-                return ApiResponse.error('Student profile not found', status_code=status.HTTP_404_NOT_FOUND)
-            queryset = queryset.filter(student=student)
+            return ApiResponse.error('User does not have necessary permission', status_code=status.HTTP_403_FORBIDDEN)
 
         serializer = self.serializer_class(queryset, many=True)
         return ApiResponse.success(data=serializer.data)
 
     def post(self, request):
-        if not request.user.is_teacher:
+        if not (is_teacher(request.user) or is_admin(request.user)):
             return ApiResponse.error(
                 'User does not have necessary permission',
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -85,7 +79,7 @@ class StudentGroupsView(APIView):
     serializer_class = StudentGroupsSerializer
 
     def post(self, request):
-        if not request.user.is_teacher:
+        if not (is_teacher(request.user) or is_admin(request.user)):
             return ApiResponse.error(
                 'User does not have necessary permission',
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -100,9 +94,8 @@ class StudentGroupsView(APIView):
             )
 
         teacher_subject = serializer.validated_data.get('teacher_subject')
-        if teacher_subject is not None:
-            teacher = Teachers.objects.filter(user_account=request.user).first()
-            if teacher is None or teacher_subject.teacher_id != teacher.id:
+        if teacher_subject is not None and not is_admin(request.user):
+            if teacher_subject.teacher_id != request.user.id:
                 return ApiResponse.error(
                     'Teacher subject does not belong to current teacher',
                     status_code=status.HTTP_403_FORBIDDEN,
@@ -130,18 +123,19 @@ class StudentGroupsView(APIView):
                 )
             return ApiResponse.success(data=self.serializer_class(student_group).data)
 
-        if user.is_teacher:
-            teacher = Teachers.objects.filter(user_account=user).first()
-            if teacher is None:
-                return ApiResponse.error('Teacher profile not found', status_code=status.HTTP_404_NOT_FOUND)
+        if is_admin(user):
+            groups = StudentGroups.objects.all()
+        elif is_teacher(user):
             groups = StudentGroups.objects.filter(
-                Q(teacher_subject__teacher=teacher) | Q(teacher_subject__isnull=True, created_by=user)
+                Q(teacher_subject__teacher=user) | Q(teacher_subject__isnull=True, created_by=user)
             ).distinct()
+        elif is_student(user):
+            groups = StudentGroups.objects.filter(groupmembers__student=user).distinct()
         else:
-            student = Students.objects.filter(user_account=user).first()
-            if student is None:
-                return ApiResponse.error('Student profile not found', status_code=status.HTTP_404_NOT_FOUND)
-            groups = StudentGroups.objects.filter(groupmembers__student=student).distinct()
+            return ApiResponse.error(
+                'User does not have necessary permission',
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
 
         return ApiResponse.success(data=self.serializer_class(groups, many=True).data)
 
@@ -160,16 +154,14 @@ class ProjectTaskView(APIView):
             if not _user_can_access_group(request.user, group):
                 return ApiResponse.error('User does not have necessary permission', status_code=status.HTTP_403_FORBIDDEN)
             tasks = tasks.filter(student_group=group)
-        elif request.user.is_teacher:
-            teacher = Teachers.objects.filter(user_account=request.user).first()
-            if teacher is None:
-                return ApiResponse.error('Teacher profile not found', status_code=status.HTTP_404_NOT_FOUND)
-            tasks = tasks.filter(student_group__teacher_subject__teacher=teacher)
+        elif is_admin(request.user):
+            pass
+        elif is_teacher(request.user):
+            tasks = tasks.filter(student_group__teacher_subject__teacher=request.user)
+        elif is_student(request.user):
+            tasks = tasks.filter(student_group__groupmembers__student=request.user).distinct()
         else:
-            student = Students.objects.filter(user_account=request.user).first()
-            if student is None:
-                return ApiResponse.error('Student profile not found', status_code=status.HTTP_404_NOT_FOUND)
-            tasks = tasks.filter(student_group__groupmembers__student=student).distinct()
+            return ApiResponse.error('User does not have necessary permission', status_code=status.HTTP_403_FORBIDDEN)
 
         return ApiResponse.success(data=self.serializer_class(tasks, many=True).data)
 

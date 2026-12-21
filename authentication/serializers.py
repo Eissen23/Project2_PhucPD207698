@@ -6,18 +6,46 @@ from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import serializers
 
-from authentication.models import StudentClasses, Students, UserAccount
-from teach_subject.models import Teachers
+from authentication.models import StudentClasses, UserAccount
+from authentication.permissions import (
+    PUBLIC_SIGNUP_ROLES,
+    ROLE_STUDENT,
+    assign_role_group,
+    is_student,
+    is_teacher,
+)
 
 User = get_user_model()
 
+
 class UserSerializer(serializers.ModelSerializer):
+    roles = serializers.SerializerMethodField()
+
     class Meta:
         model = UserAccount
-        fields = ('id','full_name', 'email', 'is_teacher', )
+        fields = ('id', 'full_name', 'email', 'roles')
+
+    def get_roles(self, obj) -> list[str]:
+        return list(obj.groups.values_list('name', flat=True))
+
+
+class StudentProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserAccount
+        fields = ('id', 'phone', 'student_class')
+        read_only_fields = ('id',)
+
+
+class TeacherProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserAccount
+        fields = ('id', 'institute', 'joined_since', 'status')
+        read_only_fields = ('id',)
+
 
 class CurrentUserSerializer(serializers.Serializer):
     detail = serializers.SerializerMethodField()
+
     def to_representation(self, user):
         return {
             "user": UserSerializer(user).data,
@@ -25,11 +53,11 @@ class CurrentUserSerializer(serializers.Serializer):
         }
 
     def get_detail(self, obj) -> dict[str, Any]:
-        if obj.is_teacher:
-            instance = Teachers.objects.filter(user_account=obj).first()
-            return TeacherSerializer(instance).data if instance else {}
-        instance = Students.objects.filter(user_account=obj).first()
-        return StudentSerializer(instance).data if instance else {}
+        if is_teacher(obj):
+            return TeacherProfileSerializer(obj).data
+        if is_student(obj):
+            return StudentProfileSerializer(obj).data
+        return {}
 
 
 class SignupSerializer(serializers.Serializer):
@@ -37,7 +65,7 @@ class SignupSerializer(serializers.Serializer):
     email = serializers.EmailField(required=True)
     password = serializers.CharField(min_length=8, write_only=True, required=True)
     re_password = serializers.CharField(write_only=True, required=True)
-    is_teacher = serializers.BooleanField(default=False, required=False)
+    role = serializers.ChoiceField(choices=PUBLIC_SIGNUP_ROLES, default=ROLE_STUDENT, required=False)
 
     # Validate
     def validate(self, data):
@@ -52,10 +80,10 @@ class SignupSerializer(serializers.Serializer):
         user = UserAccount(
             full_name=data['full_name'],
             email=data['email'],
-            is_teacher=data['is_teacher'],
         )
         user.set_password(data['password'])
         user.save()
+        assign_role_group(user, data.get('role', ROLE_STUDENT))
 
         return user
 
@@ -96,19 +124,6 @@ class StudentClassSerializer(serializers.ModelSerializer):
         read_only_fields = ('id',)
 
 
-class StudentSerializer (serializers.ModelSerializer):
-    class Meta:
-        model = Students
-        fields = ('id', 'phone', 'student_class')
-        read_only_fields = ('id',)
-
-class TeacherSerializer (serializers.ModelSerializer):
-    class Meta:
-        model = Teachers
-        fields = ('id', 'institute', 'joined_since', 'status')
-        read_only_fields = ('id',)
-
-
 # info
 class ProfileCreateSerializer(serializers.Serializer):
     # union of all possible fields
@@ -119,13 +134,16 @@ class ProfileCreateSerializer(serializers.Serializer):
         allow_null=True,
     )
     institute = serializers.CharField(required=False)
-    joined_since = serializers.DateField(required=False)
+    joined_since = serializers.DateTimeField(
+        input_formats=['iso-8601', '%Y-%m-%d'],
+        required=False,
+    )
     status = serializers.CharField(required=False)
 
     def validate(self, attrs):
         user = self.context['request'].user
 
-        if user.is_teacher:
+        if is_teacher(user):
             required = {'institute', 'joined_since', 'status'}
         else:
             required = {'phone'}
@@ -141,31 +159,22 @@ class ProfileCreateSerializer(serializers.Serializer):
     def create(self, validated_data):
         user = self.context['request'].user
 
-        if user.is_teacher:
-            if Teachers.objects.filter(user_account=user).exists():
-                raise serializers.ValidationError('Teacher profile already exists')
-
-            teacher_fields = {
-                k: v for k, v in validated_data.items()
-                if k in {'institute', 'joined_since', 'status'}
-            }
-            return Teachers.objects.create(
-                user_account=user,
-                **teacher_fields
-            )
-
+        if is_teacher(user):
+            allowed_fields = {'institute', 'joined_since', 'status'}
         else:
-            if Students.objects.filter(user_account=user).exists():
-                raise serializers.ValidationError('Student profile already exists')
+            allowed_fields = {'phone', 'student_class'}
 
-            student_fields = {
-                k: v for k, v in validated_data.items()
-                if k in {'phone', 'student_class'}
-            }
-            return Students.objects.create(
-                user_account=user,
-                **student_fields
-            )
+        for field, value in validated_data.items():
+            if field in allowed_fields:
+                setattr(user, field, value)
+
+        user.save(update_fields=[f for f in validated_data.keys() if f in allowed_fields])
+        return user
+
+    def to_representation(self, instance):
+        if is_teacher(instance):
+            return TeacherProfileSerializer(instance).data
+        return StudentProfileSerializer(instance).data
 
 
 class PermissionSerializer(serializers.ModelSerializer):

@@ -1,9 +1,10 @@
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from authentication.models import StudentClasses, Students, Teachers
+from authentication.models import StudentClasses
+from authentication.permissions import ROLE_STUDENT, ROLE_TEACHER, assign_role_group
 
 User = get_user_model()
 
@@ -17,11 +18,13 @@ class AuthenticationApiTests(APITestCase):
                 'email': 'ada@example.com',
                 'password': 'StrongPassword123',
                 're_password': 'StrongPassword123',
-                'is_teacher': True,
+                'role': ROLE_TEACHER,
             },
             format='json',
         )
         self.assertEqual(signup_res.status_code, status.HTTP_201_CREATED)
+        ada = User.objects.get(email='ada@example.com')
+        self.assertTrue(ada.groups.filter(name=ROLE_TEACHER).exists())
 
         login_res = self.client.post(
             '/auth/user/login',
@@ -42,11 +45,13 @@ class AuthenticationApiTests(APITestCase):
             format='json',
         )
         self.assertEqual(profile_res.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(Teachers.objects.count(), 1)
+        ada.refresh_from_db()
+        self.assertEqual(ada.institute, 'SOICT')
 
         me_res = self.client.get('/auth/user/me')
         self.assertEqual(me_res.status_code, status.HTTP_200_OK)
         self.assertEqual(me_res.data['data']['user']['email'], 'ada@example.com')
+        self.assertEqual(me_res.data['data']['user']['roles'], [ROLE_TEACHER])
         self.assertEqual(me_res.data['data']['detail']['institute'], 'SOICT')
 
         class_res = self.client.post(
@@ -66,8 +71,8 @@ class AuthenticationApiTests(APITestCase):
             email='student@example.com',
             full_name='Grace Hopper',
             password='StrongPassword123',
-            is_teacher=False,
         )
+        assign_role_group(student_user, ROLE_STUDENT)
         self.client.force_authenticate(user=student_user)
 
         student_class_forbidden = self.client.post(
@@ -83,7 +88,8 @@ class AuthenticationApiTests(APITestCase):
             format='json',
         )
         self.assertEqual(student_profile.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(Students.objects.get(user_account=student_user).student_class_id, StudentClasses.objects.first().id)
+        student_user.refresh_from_db()
+        self.assertEqual(student_user.student_class_id, StudentClasses.objects.first().id)
 
     def test_create_superuser(self):
         admin = User.objects.create_superuser(

@@ -1,7 +1,7 @@
+from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
-from authentication.models import Students
 from common.models import Auditable
 from group.enums import StudentGroupStatus
 from teach_subject.models import TeacherSubjects
@@ -20,7 +20,11 @@ class StudentGroups(Auditable):
     teacher_subject = models.ForeignKey(TeacherSubjects, models.DO_NOTHING, blank=True, null=True)
 
 class GroupMembers(Auditable):
-    student = models.ForeignKey(Students, models.DO_NOTHING)
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        models.DO_NOTHING,
+        related_name='group_memberships',
+    )
     group = models.ForeignKey(StudentGroups, models.CASCADE)
 
 class ProjectTask(Auditable):
@@ -28,5 +32,11 @@ class ProjectTask(Auditable):
     description = models.TextField( blank=True, null=True)
     parent = models.ForeignKey('self', models.DO_NOTHING, blank=True, null=True)
     student_group = models.ForeignKey(StudentGroups, models.DO_NOTHING)
-    assignee = models.ForeignKey(Students, models.DO_NOTHING, blank=True, null=True)
+    assignee = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        models.DO_NOTHING,
+        blank=True,
+        null=True,
+        related_name='assigned_tasks',
+    )
     reference_url = models.URLField(blank=True, null=True)

@@ -1,3 +1,4 @@
+from authentication.permissions import is_admin, is_teacher
 from files.enums import FileUsage
 from group.views import _user_can_access_group
 
@@ -13,7 +14,7 @@ def user_can_view_file(user, media_file):
     """
     if not user or not user.is_authenticated:
         return False
-    if user.is_staff or user.is_superuser:
+    if is_admin(user):
         return True
     if media_file.owner_id == user.id:
         return True
@@ -32,11 +33,11 @@ def user_can_delete_file(user, media_file):
     """
     if not user or not user.is_authenticated:
         return False
-    if user.is_staff or user.is_superuser:
+    if is_admin(user):
         return True
     if media_file.owner_id == user.id:
         return True
-    if user.is_teacher:
+    if is_teacher(user):
         group = media_file.get_effective_group()
         if group is not None:
             return _user_can_access_group(user, group)

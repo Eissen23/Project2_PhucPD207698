@@ -2,7 +2,7 @@ from django.db.models import Q
 from rest_framework import status
 from rest_framework.views import APIView
 
-from authentication.models import Students, Teachers
+from authentication.permissions import is_admin, is_student, is_teacher
 from common.responses import ApiResponse
 from group.models import StudentGroups
 from group.views import _user_can_access_group
@@ -11,25 +11,22 @@ from meetings.serializers import MeetingSerializer, ReportSerializer
 
 
 def _accessible_groups_for_user(user):
-    if user.is_teacher:
-        teacher = Teachers.objects.filter(user_account=user).first()
-        if teacher is None:
-            return StudentGroups.objects.none()
+    if is_admin(user):
+        return StudentGroups.objects.all()
+    if is_teacher(user):
         return StudentGroups.objects.filter(
-            Q(teacher_subject__teacher=teacher) | Q(teacher_subject__isnull=True, created_by=user)
+            Q(teacher_subject__teacher=user) | Q(teacher_subject__isnull=True, created_by=user)
         ).distinct()
-
-    student = Students.objects.filter(user_account=user).first()
-    if student is None:
-        return StudentGroups.objects.none()
-    return StudentGroups.objects.filter(groupmembers__student=student).distinct()
+    if is_student(user):
+        return StudentGroups.objects.filter(groupmembers__student=user).distinct()
+    return StudentGroups.objects.none()
 
 
 class MeetingsView(APIView):
     serializer_class = MeetingSerializer
 
     def post(self, request):
-        if not request.user.is_teacher:
+        if not (is_teacher(request.user) or is_admin(request.user)):
             return ApiResponse.error(
                 'Only teachers are allowed',
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -82,7 +79,7 @@ class ReportsView(APIView):
     serializer_class = ReportSerializer
 
     def post(self, request):
-        if request.user.is_teacher:
+        if not is_student(request.user):
             return ApiResponse.error(
                 'Only students are allowed',
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -112,7 +109,7 @@ class ReportsView(APIView):
         )
 
     def put(self, request):
-        if request.user.is_teacher:
+        if not is_student(request.user):
             return ApiResponse.error(
                 'Only students are allowed',
                 status_code=status.HTTP_403_FORBIDDEN,
