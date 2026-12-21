@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     'drf_spectacular',
     'authentication.apps.AuthenticationConfig',
+    'common.apps.CommonConfig',
     'meetings.apps.MeetingsConfig',
     'group.apps.GroupConfig',
     'teach_subject.apps.TeachSubjectConfig',
@@ -230,4 +231,15 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Use custom user model as default 
 AUTH_USER_MODEL = 'authentication.UserAccount'
+
+# Audit log configuration
+AUDIT_LOG = {
+    'ENABLED': True,
+    'DEFAULT_EXCLUDE_FIELDS': ['created_at', 'updated_at', 'created_by', 'updated_by'],
+    'LOG_SOFT_DELETE_AS_DELETE': True,
+    'SNAPSHOT_ON_CREATE': True,
+    'SNAPSHOT_ON_DELETE': True,
+    'MODELS': {},
+}
+
 

@@ -160,13 +160,17 @@ class MediaFilesApiTests(APITestCase):
         )
         self.assertEqual(intrude_res.status_code, status.HTTP_403_FORBIDDEN)
 
-        # Owner can delete, and physical file is removed from disk
+        # Owner can soft-delete; physical file is preserved until hard_delete()
         media_obj = MediaFile.objects.get(id=file_id)
         disk_path = media_obj.file.path
         self.client.force_authenticate(user=self.student_user)
         del_res = self.client.delete(f'/files/{file_id}/')
         self.assertEqual(del_res.status_code, status.HTTP_200_OK)
         self.assertFalse(MediaFile.objects.filter(id=file_id).exists())
+        self.assertTrue(MediaFile.all_objects.filter(id=file_id, is_deleted=True).exists())
+        self.assertTrue(os.path.exists(disk_path))
+
+        MediaFile.all_objects.get(id=file_id).hard_delete()
         self.assertFalse(os.path.exists(disk_path))
 
     def test_private_general_file_and_avatar_permissions(self):

@@ -7,7 +7,7 @@ from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
 
-from common.models import Auditable
+from common.models import Auditable, AuditLogMixin, SoftDeletable
 from files.enums import FileUsage
 from group.models import ProjectTask, StudentGroups
 from meetings.models import Meetings, Reports
@@ -41,7 +41,7 @@ def media_upload_path(instance, filename):
     return f'uploads/{usage}/{scope}/{now:%Y}/{now:%m}/{guid_name}'
 
 
-class MediaFile(Auditable):
+class MediaFile(Auditable, SoftDeletable, AuditLogMixin):
     file = models.FileField(upload_to=media_upload_path, max_length=500)
     original_name = models.CharField(max_length=255)
     mime_type = models.CharField(max_length=127)

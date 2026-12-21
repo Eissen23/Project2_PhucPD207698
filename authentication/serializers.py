@@ -2,6 +2,7 @@ from typing import Any
 
 from dj_rest_auth.serializers import LoginSerializer
 from django.contrib.auth import get_user_model, authenticate
+from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import serializers
 
@@ -165,3 +166,40 @@ class ProfileCreateSerializer(serializers.Serializer):
                 user_account=user,
                 **student_fields
             )
+
+
+class PermissionSerializer(serializers.ModelSerializer):
+    app_label = serializers.CharField(source='content_type.app_label', read_only=True)
+    model = serializers.CharField(source='content_type.model', read_only=True)
+
+    class Meta:
+        model = Permission
+        fields = ('id', 'name', 'codename', 'app_label', 'model')
+        read_only_fields = fields
+
+
+class GroupSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Group
+        fields = ('id', 'name')
+        read_only_fields = fields
+
+
+class UserPermissionUpdateSerializer(serializers.Serializer):
+    permission_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Permission.objects.all(),
+        many=True,
+        required=False,
+    )
+    group_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Group.objects.all(),
+        many=True,
+        required=False,
+    )
+
+    def validate(self, attrs):
+        if 'permission_ids' not in attrs and 'group_ids' not in attrs:
+            raise serializers.ValidationError(
+                'Provide at least one of permission_ids or group_ids.'
+            )
+        return attrs

@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -92,3 +93,85 @@ class AuthenticationApiTests(APITestCase):
         )
         self.assertTrue(admin.is_staff)
         self.assertTrue(admin.is_superuser)
+
+    def test_list_and_link_user_permissions(self):
+        admin = User.objects.create_superuser(
+            email='super@example.com',
+            full_name='Super Admin',
+            password='AdminPassword123',
+        )
+        target_user = User.objects.create_user(
+            email='member@example.com',
+            full_name='Member User',
+            password='MemberPassword123',
+        )
+
+        self.client.force_authenticate(user=target_user)
+        forbidden_res = self.client.get('/auth/user/permissions')
+        self.assertEqual(forbidden_res.status_code, status.HTTP_403_FORBIDDEN)
+
+        self.client.force_authenticate(user=admin)
+        list_res = self.client.get('/auth/user/permissions')
+        self.assertEqual(list_res.status_code, status.HTTP_200_OK)
+        self.assertGreater(len(list_res.data['data']), 0)
+
+        perm = Permission.objects.first()
+        link_res = self.client.post(
+            f'/auth/user/{target_user.id}/permissions',
+            {'permission_ids': [perm.id]},
+            format='json',
+        )
+        self.assertEqual(link_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(target_user.user_permissions.count(), 1)
+
+        unlink_res = self.client.delete(
+            f'/auth/user/{target_user.id}/permissions',
+            {'permission_ids': [perm.id]},
+            format='json',
+        )
+        self.assertEqual(unlink_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(target_user.user_permissions.count(), 0)
+
+    def test_only_superadmin_can_edit_admin_and_admin_can_view_all_data(self):
+        superadmin = User.objects.create_superuser(
+            email='super2@example.com',
+            full_name='Super Admin 2',
+            password='AdminPassword123',
+        )
+        admin_a = User.objects.create_user(
+            email='admin_a@example.com',
+            full_name='Admin A',
+            password='AdminPassword123',
+            is_staff=True,
+        )
+        admin_b = User.objects.create_user(
+            email='admin_b@example.com',
+            full_name='Admin B',
+            password='AdminPassword123',
+            is_staff=True,
+        )
+        perm = Permission.objects.first()
+
+        # Admin cannot edit another Admin's permissions
+        self.client.force_authenticate(user=admin_a)
+        admin_edit_res = self.client.post(
+            f'/auth/user/{admin_b.id}/permissions',
+            {'permission_ids': [perm.id]},
+            format='json',
+        )
+        self.assertEqual(admin_edit_res.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Admin can view all domain data
+        self.assertEqual(self.client.get('/groups/').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get('/meetings/').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get('/teacher_subjects/').status_code, status.HTTP_200_OK)
+
+        # Superadmin can edit Admin's permissions
+        self.client.force_authenticate(user=superadmin)
+        super_edit_res = self.client.post(
+            f'/auth/user/{admin_b.id}/permissions',
+            {'permission_ids': [perm.id]},
+            format='json',
+        )
+        self.assertEqual(super_edit_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(admin_b.user_permissions.count(), 1)

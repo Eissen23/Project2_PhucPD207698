@@ -1,3 +1,4 @@
+from django.contrib.auth.models import Group, Permission
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
@@ -41,6 +42,60 @@ class Command(BaseCommand):
                 is_teacher=is_teacher,
             )
         return user, True
+
+    def _sync_role_groups(self, admin_user, teacher_user, student_user):
+        app_labels = ['authentication', 'teach_subject', 'group', 'meetings', 'files']
+        app_permissions = Permission.objects.filter(content_type__app_label__in=app_labels)
+
+        # Admin can view all data (including users/groups/permissions) and manage domain records,
+        # while only Superadmin can create/edit/delete Admin/UserAccount/Group/Permission records.
+        admin_permissions = app_permissions.exclude(
+            content_type__model__in=['useraccount', 'group', 'permission'],
+            codename__regex=r'^(add|change|delete)_',
+        ) | Permission.objects.filter(
+            content_type__app_label='auth',
+            codename__in=['view_group', 'view_permission'],
+        )
+        admin_group, admin_group_created = Group.objects.get_or_create(name='Admin')
+        admin_group.permissions.set(admin_permissions.distinct())
+
+        teacher_codenames = [
+            'view_studentclasses', 'add_studentclasses', 'change_studentclasses',
+            'view_students', 'view_teachers',
+            'view_subjects', 'add_subjects', 'change_subjects',
+            'view_teachersubjects', 'add_teachersubjects', 'change_teachersubjects',
+            'view_studentgroups', 'add_studentgroups', 'change_studentgroups',
+            'view_groupmembers', 'add_groupmembers', 'delete_groupmembers',
+            'view_projecttask', 'add_projecttask', 'change_projecttask',
+            'view_meetings', 'add_meetings', 'change_meetings',
+            'view_reports',
+        ]
+        teacher_permissions = app_permissions.filter(codename__in=teacher_codenames)
+        teacher_group, teacher_group_created = Group.objects.get_or_create(name='Teacher')
+        teacher_group.permissions.set(teacher_permissions)
+
+        student_codenames = [
+            'view_studentclasses',
+            'view_subjects',
+            'view_studentgroups',
+            'view_groupmembers',
+            'view_projecttask', 'add_projecttask', 'change_projecttask',
+            'view_meetings',
+            'view_reports', 'add_reports', 'change_reports',
+        ]
+        student_permissions = app_permissions.filter(codename__in=student_codenames)
+        student_group, student_group_created = Group.objects.get_or_create(name='Student')
+        student_group.permissions.set(student_permissions)
+
+        admin_user.groups.add(admin_group)
+        teacher_user.groups.add(teacher_group)
+        student_user.groups.add(student_group)
+
+        return [
+            ('Group (Admin)', f'{admin_group.permissions.count()} permissions -> {admin_user.email}', admin_group_created),
+            ('Group (Teacher)', f'{teacher_group.permissions.count()} permissions -> {teacher_user.email}', teacher_group_created),
+            ('Group (Student)', f'{student_group.permissions.count()} permissions -> {student_user.email}', student_group_created),
+        ]
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -147,11 +202,14 @@ class Command(BaseCommand):
             },
         )
 
+        group_results = self._sync_role_groups(admin_user, teacher_user, student_user)
+
         results = [
             ("UserAccount (superadmin)", superadmin.email, sa_created),
             ("UserAccount (admin)", admin_user.email, admin_created),
             ("UserAccount (teacher)", teacher_user.email, teacher_user_created),
             ("UserAccount (student)", student_user.email, student_user_created),
+            *group_results,
             ("StudentClasses", f"{student_class.major} K{student_class.generation}", class_created),
             ("Students", str(student.id), student_created),
             ("Teachers", str(teacher.id), teacher_created),
