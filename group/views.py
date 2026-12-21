@@ -1,9 +1,17 @@
 from django.db.models import Q
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.views import APIView
 
 from authentication.permissions import is_admin, is_student, is_teacher
-from common.responses import ApiResponse
+from common.openapi import (
+    PAGINATION_PARAMETERS,
+    api_success_schema,
+    error_response,
+    paginated_schema,
+)
+from common.responses import ApiResponse, PaginatedResponse
 from group.models import GroupMembers, ProjectTask, StudentGroups
 from group.serializers import (
     GroupMembersSerializer,
@@ -26,6 +34,25 @@ def _user_can_access_group(user, group):
 class GroupMembersView(APIView):
     serializer_class = GroupMembersSerializer
 
+    @extend_schema(
+        tags=['groups'],
+        summary='List group members',
+        parameters=[
+            *PAGINATION_PARAMETERS,
+            OpenApiParameter(
+                name='group_id',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Filter members by student group UUID.',
+            ),
+        ],
+        responses={
+            200: paginated_schema('GroupMemberListResponse', GroupMembersSerializer),
+            403: error_response('User does not have necessary permission'),
+            404: error_response('Student group not found'),
+        },
+    )
     def get(self, request):
         group_id = request.query_params.get('group_id')
         queryset = GroupMembers.objects.select_related('group', 'student')
@@ -46,9 +73,19 @@ class GroupMembersView(APIView):
         else:
             return ApiResponse.error('User does not have necessary permission', status_code=status.HTTP_403_FORBIDDEN)
 
-        serializer = self.serializer_class(queryset, many=True)
-        return ApiResponse.success(data=serializer.data)
+        return PaginatedResponse.paginate(queryset, request, self.serializer_class)
 
+    @extend_schema(
+        tags=['groups'],
+        summary='Add a student to a group',
+        request=GroupMembersSerializer,
+        responses={
+            200: api_success_schema('GroupMemberExistsResponse', GroupMembersSerializer, message='Member already in group'),
+            201: api_success_schema('GroupMemberCreateResponse', GroupMembersSerializer, message='Member added to group'),
+            400: error_response('Invalid group member data'),
+            403: error_response('User does not have necessary permission'),
+        },
+    )
     def post(self, request):
         if not (is_teacher(request.user) or is_admin(request.user)):
             return ApiResponse.error(
@@ -78,6 +115,20 @@ class GroupMembersView(APIView):
 class StudentGroupsView(APIView):
     serializer_class = StudentGroupsSerializer
 
+    @extend_schema(
+        tags=['groups'],
+        summary='Create a student group',
+        request=StudentGroupsSerializer,
+        responses={
+            201: api_success_schema(
+                'StudentGroupCreateResponse',
+                StudentGroupsSerializer,
+                message='Successfully added student group',
+            ),
+            400: error_response('Invalid student group data'),
+            403: error_response('User does not have necessary permission'),
+        },
+    )
     def post(self, request):
         if not (is_teacher(request.user) or is_admin(request.user)):
             return ApiResponse.error(
@@ -108,6 +159,25 @@ class StudentGroupsView(APIView):
             status_code=status.HTTP_201_CREATED,
         )
 
+    @extend_schema(
+        tags=['groups'],
+        summary='List student groups or retrieve a single group',
+        parameters=[
+            *PAGINATION_PARAMETERS,
+            OpenApiParameter(
+                name='group_id',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Return a single student group by UUID instead of a paginated list.',
+            ),
+        ],
+        responses={
+            200: paginated_schema('StudentGroupListResponse', StudentGroupsSerializer),
+            403: error_response('User does not have necessary permission'),
+            404: error_response('Student group not found'),
+        },
+    )
     def get(self, request):
         user = request.user
         group_id = request.query_params.get('group_id')
@@ -137,12 +207,31 @@ class StudentGroupsView(APIView):
                 status_code=status.HTTP_403_FORBIDDEN,
             )
 
-        return ApiResponse.success(data=self.serializer_class(groups, many=True).data)
+        return PaginatedResponse.paginate(groups, request, self.serializer_class)
 
 
 class ProjectTaskView(APIView):
     serializer_class = ProjectTaskSerializer
 
+    @extend_schema(
+        tags=['groups'],
+        summary='List project tasks',
+        parameters=[
+            *PAGINATION_PARAMETERS,
+            OpenApiParameter(
+                name='student_group',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Filter tasks by student group UUID.',
+            ),
+        ],
+        responses={
+            200: paginated_schema('ProjectTaskListResponse', ProjectTaskSerializer),
+            403: error_response('User does not have necessary permission'),
+            404: error_response('Student group not found'),
+        },
+    )
     def get(self, request):
         student_group_id = request.query_params.get('student_group')
         tasks = ProjectTask.objects.all()
@@ -163,8 +252,18 @@ class ProjectTaskView(APIView):
         else:
             return ApiResponse.error('User does not have necessary permission', status_code=status.HTTP_403_FORBIDDEN)
 
-        return ApiResponse.success(data=self.serializer_class(tasks, many=True).data)
+        return PaginatedResponse.paginate(tasks, request, self.serializer_class)
 
+    @extend_schema(
+        tags=['groups'],
+        summary='Create a project task',
+        request=ProjectTaskSerializer,
+        responses={
+            201: api_success_schema('ProjectTaskCreateResponse', ProjectTaskSerializer, message='Task created successfully'),
+            400: error_response('Invalid task data'),
+            403: error_response('User does not have necessary permission'),
+        },
+    )
     def post(self, request):
         serializer = self.serializer_class(data=request.data)
         if not serializer.is_valid():
@@ -185,6 +284,26 @@ class ProjectTaskView(APIView):
             status_code=status.HTTP_201_CREATED,
         )
 
+    @extend_schema(
+        tags=['groups'],
+        summary='Partially update a project task',
+        parameters=[
+            OpenApiParameter(
+                name='task_id',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Task UUID (can also be supplied as `id` in the request body).',
+            ),
+        ],
+        request=ProjectTaskSerializer,
+        responses={
+            200: api_success_schema('ProjectTaskUpdateResponse', ProjectTaskSerializer, message='Task updated successfully'),
+            400: error_response('Invalid task data or missing task id'),
+            403: error_response('User does not have necessary permission'),
+            404: error_response('Task not found'),
+        },
+    )
     def patch(self, request):
         task_id = request.data.get('id') or request.query_params.get('task_id')
         if not task_id:

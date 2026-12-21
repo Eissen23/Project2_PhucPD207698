@@ -1,9 +1,17 @@
 from django.db.models import Q
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.views import APIView
 
 from authentication.permissions import is_admin, is_student, is_teacher
-from common.responses import ApiResponse
+from common.openapi import (
+    PAGINATION_PARAMETERS,
+    api_success_schema,
+    error_response,
+    paginated_schema,
+)
+from common.responses import ApiResponse, PaginatedResponse
 from group.models import StudentGroups
 from group.views import _user_can_access_group
 from meetings.models import Meetings, Reports
@@ -25,6 +33,16 @@ def _accessible_groups_for_user(user):
 class MeetingsView(APIView):
     serializer_class = MeetingSerializer
 
+    @extend_schema(
+        tags=['meetings'],
+        summary='Create a meeting',
+        request=MeetingSerializer,
+        responses={
+            201: api_success_schema('MeetingCreateResponse', MeetingSerializer, message='Meeting created successfully'),
+            400: error_response('Invalid meeting data'),
+            403: error_response('User does not have necessary permission'),
+        },
+    )
     def post(self, request):
         if not (is_teacher(request.user) or is_admin(request.user)):
             return ApiResponse.error(
@@ -54,6 +72,32 @@ class MeetingsView(APIView):
             status_code=status.HTTP_201_CREATED,
         )
 
+    @extend_schema(
+        tags=['meetings'],
+        summary='List meetings',
+        parameters=[
+            *PAGINATION_PARAMETERS,
+            OpenApiParameter(
+                name='student_group',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Filter meetings by student group UUID.',
+            ),
+            OpenApiParameter(
+                name='group_id',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Alias for `student_group` query parameter.',
+            ),
+        ],
+        responses={
+            200: paginated_schema('MeetingListResponse', MeetingSerializer),
+            403: error_response('User does not have necessary permission'),
+            404: error_response('Group not found'),
+        },
+    )
     def get(self, request):
         group_id = request.query_params.get('student_group') or request.query_params.get('group_id')
 
@@ -71,13 +115,22 @@ class MeetingsView(APIView):
             groups = _accessible_groups_for_user(request.user)
             meetings = Meetings.objects.filter(student_group__in=groups)
 
-        serializer = self.serializer_class(meetings, many=True)
-        return ApiResponse.success(data=serializer.data)
+        return PaginatedResponse.paginate(meetings, request, self.serializer_class)
 
 
 class ReportsView(APIView):
     serializer_class = ReportSerializer
 
+    @extend_schema(
+        tags=['meetings'],
+        summary='Create a meeting report',
+        request=ReportSerializer,
+        responses={
+            201: api_success_schema('ReportCreateResponse', ReportSerializer, message='Report created successfully'),
+            400: error_response('Invalid report data'),
+            403: error_response('Only students in the group are allowed'),
+        },
+    )
     def post(self, request):
         if not is_student(request.user):
             return ApiResponse.error(
@@ -108,6 +161,26 @@ class ReportsView(APIView):
             status_code=status.HTTP_201_CREATED,
         )
 
+    @extend_schema(
+        tags=['meetings'],
+        summary='Update a meeting report',
+        parameters=[
+            OpenApiParameter(
+                name='report_id',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Report UUID (can also be supplied as `id` in the request body).',
+            ),
+        ],
+        request=ReportSerializer,
+        responses={
+            200: api_success_schema('ReportUpdateResponse', ReportSerializer, message='Report updated successfully'),
+            400: error_response('Invalid report data or missing report id'),
+            403: error_response('Only students in the group are allowed'),
+            404: error_response('Report not found'),
+        },
+    )
     def put(self, request):
         if not is_student(request.user):
             return ApiResponse.error(
@@ -145,6 +218,32 @@ class ReportsView(APIView):
             status_code=status.HTTP_200_OK,
         )
 
+    @extend_schema(
+        tags=['meetings'],
+        summary='List meeting reports',
+        parameters=[
+            *PAGINATION_PARAMETERS,
+            OpenApiParameter(
+                name='meeting',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Filter reports by meeting UUID.',
+            ),
+            OpenApiParameter(
+                name='meeting_id',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Alias for `meeting` query parameter.',
+            ),
+        ],
+        responses={
+            200: paginated_schema('ReportListResponse', ReportSerializer, message='Listing report successfully'),
+            403: error_response('User does not have necessary permission'),
+            404: error_response('Meeting not found'),
+        },
+    )
     def get(self, request):
         meeting_id = request.query_params.get('meeting') or request.query_params.get('meeting_id')
 
@@ -162,5 +261,9 @@ class ReportsView(APIView):
             groups = _accessible_groups_for_user(request.user)
             reports = Reports.objects.filter(meeting__student_group__in=groups)
 
-        serializer = self.serializer_class(reports, many=True)
-        return ApiResponse.success(data=serializer.data, message='Listing report successfully')
+        return PaginatedResponse.paginate(
+            reports,
+            request,
+            self.serializer_class,
+            message='Listing report successfully',
+        )

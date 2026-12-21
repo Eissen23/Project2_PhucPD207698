@@ -27,7 +27,7 @@ class MediaFileSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def get_download_url(self, obj):
+    def get_download_url(self, obj) -> str:
         request = self.context.get('request')
         path = f'/files/{obj.id}/download/'
         return request.build_absolute_uri(path) if request else path

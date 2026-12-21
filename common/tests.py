@@ -4,10 +4,13 @@ from pathlib import Path
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
+from rest_framework import serializers, status
+from rest_framework.test import APIClient, APIRequestFactory
 
 from authentication.models import StudentClasses, UserAccount
 from common.audit import AuditLogConfig, register_audit_model, unregister_audit_model
 from common.models import AuditAction, AuditLog
+from common.responses import PaginatedResponse
 from common.threadlocals import clear_current_user, set_current_user
 from files.models import MediaFile
 from meetings.models import Meetings, Reports
@@ -205,3 +208,149 @@ class SoftDeleteAndAuditLogTests(TestCase):
         m = Meetings.objects.create(note='Disabled audit')
         ct = ContentType.objects.get_for_model(Meetings)
         self.assertEqual(AuditLog.objects.filter(content_type=ct, object_id=str(m.pk)).count(), 0)
+
+
+class _StudentClassTestSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StudentClasses
+        fields = ['id', 'major', 'generation']
+
+
+class PaginatedResponseTests(TestCase):
+    def setUp(self):
+        self.factory = APIRequestFactory()
+        self.user = UserAccount.objects.create_user(
+            email='pager@example.com',
+            full_name='Pager User',
+            password='password123',
+        )
+        for i in range(1, 6):
+            StudentClasses.objects.create(
+                major=f'Major {i}',
+                generation=60 + i,
+                intake_year=2020 + i,
+                graduation_year=2024 + i,
+            )
+
+    def _make_drf_request(self, path='/'):
+        from rest_framework.request import Request
+
+        return Request(self.factory.get(path))
+
+    def test_pagination_metadata_across_pages(self):
+        qs = StudentClasses.objects.order_by('id')
+
+        # Page 1 of 3 (page_size=2, total_count=5)
+        res1 = PaginatedResponse.paginate(qs, self._make_drf_request('/?page=1&page_size=2'), _StudentClassTestSerializer)
+        self.assertEqual(res1.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res1.data['data']), 2)
+        self.assertEqual(
+            res1.data['meta'],
+            {
+                'current_page': 1,
+                'total_count': 5,
+                'page_size': 2,
+                'total_page': 3,
+                'has_previous_page': False,
+                'has_next_page': True,
+            },
+        )
+
+        # Page 2 of 3
+        res2 = PaginatedResponse.paginate(qs, self._make_drf_request('/?page=2&page_size=2'), _StudentClassTestSerializer)
+        self.assertEqual(len(res2.data['data']), 2)
+        self.assertEqual(
+            res2.data['meta'],
+            {
+                'current_page': 2,
+                'total_count': 5,
+                'page_size': 2,
+                'total_page': 3,
+                'has_previous_page': True,
+                'has_next_page': True,
+            },
+        )
+
+        # Last page (page 3 of 3)
+        res3 = PaginatedResponse.paginate(qs, self._make_drf_request('/?page=3&page_size=2'), _StudentClassTestSerializer)
+        self.assertEqual(len(res3.data['data']), 1)
+        self.assertEqual(
+            res3.data['meta'],
+            {
+                'current_page': 3,
+                'total_count': 5,
+                'page_size': 2,
+                'total_page': 3,
+                'has_previous_page': True,
+                'has_next_page': False,
+            },
+        )
+
+    def test_empty_queryset_and_out_of_range_page(self):
+        empty_qs = StudentClasses.objects.none()
+        res_empty = PaginatedResponse.paginate(empty_qs, self._make_drf_request('/'), _StudentClassTestSerializer)
+        self.assertEqual(res_empty.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_empty.data['data'], [])
+        self.assertEqual(
+            res_empty.data['meta'],
+            {
+                'current_page': 1,
+                'total_count': 0,
+                'page_size': PaginatedResponse.DEFAULT_PAGE_SIZE,
+                'total_page': 1,
+                'has_previous_page': False,
+                'has_next_page': False,
+            },
+        )
+
+        qs = StudentClasses.objects.order_by('id')
+        res_oor = PaginatedResponse.paginate(qs, self._make_drf_request('/?page=99&page_size=2'), _StudentClassTestSerializer)
+        self.assertEqual(res_oor.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_oor.data['data'], [])
+        self.assertEqual(
+            res_oor.data['meta'],
+            {
+                'current_page': 99,
+                'total_count': 5,
+                'page_size': 2,
+                'total_page': 3,
+                'has_previous_page': True,
+                'has_next_page': False,
+            },
+        )
+
+    def test_invalid_page_and_page_size_and_max_cap(self):
+        qs = StudentClasses.objects.order_by('id')
+
+        res_bad_page = PaginatedResponse.paginate(qs, self._make_drf_request('/?page=abc'), _StudentClassTestSerializer)
+        self.assertEqual(res_bad_page.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(res_bad_page.data['success'])
+
+        res_zero_page = PaginatedResponse.paginate(qs, self._make_drf_request('/?page=0'), _StudentClassTestSerializer)
+        self.assertEqual(res_zero_page.status_code, status.HTTP_400_BAD_REQUEST)
+
+        res_bad_size = PaginatedResponse.paginate(qs, self._make_drf_request('/?page_size=-5'), _StudentClassTestSerializer)
+        self.assertEqual(res_bad_size.status_code, status.HTTP_400_BAD_REQUEST)
+
+        res_capped = PaginatedResponse.paginate(qs, self._make_drf_request('/?page_size=9999'), _StudentClassTestSerializer)
+        self.assertEqual(res_capped.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_capped.data['meta']['page_size'], PaginatedResponse.MAX_PAGE_SIZE)
+
+    def test_endpoint_returns_paginated_meta(self):
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        response = client.get('/auth/user/classes?page=1&page_size=2')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data['success'])
+        self.assertEqual(len(response.data['data']), 2)
+        self.assertEqual(
+            response.data['meta'],
+            {
+                'current_page': 1,
+                'total_count': 5,
+                'page_size': 2,
+                'total_page': 3,
+                'has_previous_page': False,
+                'has_next_page': True,
+            },
+        )

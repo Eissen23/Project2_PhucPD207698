@@ -1,11 +1,19 @@
 from django.db.models import Q
 from django.http import FileResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
-from common.responses import ApiResponse
+from common.openapi import (
+    PAGINATION_PARAMETERS,
+    api_success_schema,
+    error_response,
+    paginated_schema,
+)
+from common.responses import ApiResponse, PaginatedResponse
 from files.enums import FileUsage
 from files.models import MediaFile
 from files.permissions import user_can_delete_file, user_can_view_file
@@ -19,6 +27,54 @@ class MediaFileListUploadView(APIView):
     parser_classes = [MultiPartParser, FormParser]
     serializer_class = MediaFileUploadSerializer
 
+    @extend_schema(
+        operation_id='files_list',
+        tags=['files'],
+        summary='List accessible media files',
+        parameters=[
+            *PAGINATION_PARAMETERS,
+            OpenApiParameter(
+                name='usage',
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                enum=[choice for choice, _ in FileUsage.choices],
+                description='Filter by file usage category.',
+            ),
+            OpenApiParameter(
+                name='student_group',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Filter by student group UUID.',
+            ),
+            OpenApiParameter(
+                name='meeting',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Filter by meeting UUID.',
+            ),
+            OpenApiParameter(
+                name='report',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Filter by report UUID.',
+            ),
+            OpenApiParameter(
+                name='project_task',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Filter by project task UUID.',
+            ),
+        ],
+        responses={
+            200: paginated_schema('MediaFileListResponse', MediaFileSerializer),
+            401: error_response('Authentication required'),
+        },
+    )
     def get(self, request):
         user = request.user
         queryset = MediaFile.objects.select_related(
@@ -59,9 +115,23 @@ class MediaFileListUploadView(APIView):
         if project_task_id:
             queryset = queryset.filter(project_task_id=project_task_id)
 
-        serializer = MediaFileSerializer(queryset, many=True, context={'request': request})
-        return ApiResponse.success(data=serializer.data)
+        return PaginatedResponse.paginate(
+            queryset,
+            request,
+            MediaFileSerializer,
+            serializer_context={'request': request},
+        )
 
+    @extend_schema(
+        tags=['files'],
+        summary='Upload a media file',
+        request=MediaFileUploadSerializer,
+        responses={
+            201: api_success_schema('MediaFileUploadResponse', MediaFileSerializer, message='File uploaded successfully'),
+            400: error_response('Invalid file upload'),
+            403: error_response('User does not have permission to upload to this group'),
+        },
+    )
     def post(self, request):
         serializer = self.serializer_class(data=request.data, context={'request': request})
         if not serializer.is_valid():
@@ -104,6 +174,24 @@ class MediaFileDetailView(APIView):
             .first()
         )
 
+    @extend_schema(
+        operation_id='files_retrieve',
+        tags=['files'],
+        summary='Get media file metadata',
+        parameters=[
+            OpenApiParameter(
+                name='file_id',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.PATH,
+                description='Media file UUID.',
+            ),
+        ],
+        responses={
+            200: api_success_schema('MediaFileDetailResponse', MediaFileSerializer),
+            403: error_response('User does not have permission to view this file'),
+            404: error_response('File not found'),
+        },
+    )
     def get(self, request, file_id):
         media_file = self._get_object(file_id)
         if media_file is None:
@@ -117,6 +205,23 @@ class MediaFileDetailView(APIView):
         serializer = self.serializer_class(media_file, context={'request': request})
         return ApiResponse.success(data=serializer.data)
 
+    @extend_schema(
+        tags=['files'],
+        summary='Delete a media file',
+        parameters=[
+            OpenApiParameter(
+                name='file_id',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.PATH,
+                description='Media file UUID.',
+            ),
+        ],
+        responses={
+            200: api_success_schema('MediaFileDeleteResponse', message='File deleted successfully'),
+            403: error_response('User does not have permission to delete this file'),
+            404: error_response('File not found'),
+        },
+    )
     def delete(self, request, file_id):
         media_file = self._get_object(file_id)
         if media_file is None:
@@ -134,6 +239,31 @@ class MediaFileDetailView(APIView):
 class MediaFileDownloadView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        operation_id='files_download',
+        tags=['files'],
+        summary='Download or view a media file',
+        parameters=[
+            OpenApiParameter(
+                name='file_id',
+                type=OpenApiTypes.UUID,
+                location=OpenApiParameter.PATH,
+                description='Media file UUID.',
+            ),
+            OpenApiParameter(
+                name='download',
+                type=OpenApiTypes.BOOL,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Set to true or 1 to force Content-Disposition attachment download.',
+            ),
+        ],
+        responses={
+            200: OpenApiResponse(response=OpenApiTypes.BINARY, description='Raw file content'),
+            403: error_response('User does not have permission to access this file'),
+            404: error_response('File not found or missing from storage'),
+        },
+    )
     def get(self, request, file_id):
         media_file = (
             MediaFile.objects.select_related(
