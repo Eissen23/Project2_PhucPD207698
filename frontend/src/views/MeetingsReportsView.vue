@@ -196,7 +196,7 @@ onMounted(async () => {
     <div>
       <h1 class="text-2xl font-bold tracking-tight">{{ t('meetings.title') }}</h1>
       <p class="text-sm text-muted-foreground">
-        {{ t('common.endpoints') }}: <code>/meetings/</code> &amp; <code>/meetings/reports</code>
+        {{ t('common.endpoints') }}: <code>/meetings</code> &amp; <code>/meetings/reports</code>
       </p>
     </div>
 

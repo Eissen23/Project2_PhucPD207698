@@ -40,7 +40,7 @@ class MeetingsApiTests(APITestCase):
         self.client.force_authenticate(user=self.teacher_user)
 
         meeting_res = self.client.post(
-            '/meetings/',
+            '/meetings',
             {
                 'student_group': str(self.group.id),
                 'schedule_date': '2026-12-20T09:00:00Z',

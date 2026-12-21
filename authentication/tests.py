@@ -168,9 +168,9 @@ class AuthenticationApiTests(APITestCase):
         self.assertEqual(admin_edit_res.status_code, status.HTTP_403_FORBIDDEN)
 
         # Admin can view all domain data
-        self.assertEqual(self.client.get('/groups/').status_code, status.HTTP_200_OK)
-        self.assertEqual(self.client.get('/meetings/').status_code, status.HTTP_200_OK)
-        self.assertEqual(self.client.get('/teacher_subjects/').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get('/groups').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get('/meetings').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get('/teacher_subjects').status_code, status.HTTP_200_OK)
 
         # Superadmin can edit Admin's permissions
         self.client.force_authenticate(user=superadmin)

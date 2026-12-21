@@ -42,7 +42,7 @@ const loadingTasks = ref(false)
 const selectedGroup = ref<StudentGroup | null>(null)
 const activeTab = ref<'members' | 'tasks'>('members')
 
-// Group lookup by ID (GET /groups/?group_id=...)
+// Group lookup by ID (GET /groups?group_id=...)
 const lookupGroupId = ref('')
 
 // Create Group dialog
@@ -314,7 +314,7 @@ onMounted(async () => {
       <div>
         <h1 class="text-2xl font-bold tracking-tight">{{ t('groups.title') }}</h1>
         <p class="text-sm text-muted-foreground">
-          {{ t('common.endpoints') }}: <code>/groups/</code>, <code>/groups/member</code>,
+          {{ t('common.endpoints') }}: <code>/groups</code>, <code>/groups/member</code>,
           <code>/groups/tasks</code>
         </p>
       </div>

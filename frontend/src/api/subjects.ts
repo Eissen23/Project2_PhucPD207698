@@ -22,7 +22,7 @@ export const subjectsApi = {
   },
 
   async listTeacherSubjects(): Promise<ApiResponse<TeacherSubject[]>> {
-    const { data } = await apiClient.get<ApiResponse<TeacherSubject[]>>('/teacher_subjects/')
+    const { data } = await apiClient.get<ApiResponse<TeacherSubject[]>>('/teacher_subjects')
     return data
   },
 
@@ -30,7 +30,7 @@ export const subjectsApi = {
     payload: TeacherSubjectCreatePayload,
   ): Promise<ApiResponse<TeacherSubject>> {
     const { data } = await apiClient.post<ApiResponse<TeacherSubject>>(
-      '/teacher_subjects/',
+      '/teacher_subjects',
       payload,
     )
     return data

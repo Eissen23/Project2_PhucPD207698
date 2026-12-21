@@ -10,14 +10,14 @@ import type {
 
 export const meetingsApi = {
   async listMeetings(studentGroupId?: number): Promise<ApiResponse<Meeting[]>> {
-    const { data } = await apiClient.get<ApiResponse<Meeting[]>>('/meetings/', {
+    const { data } = await apiClient.get<ApiResponse<Meeting[]>>('/meetings', {
       params: studentGroupId ? { student_group: studentGroupId } : undefined,
     })
     return data
   },
 
   async createMeeting(payload: MeetingCreatePayload): Promise<ApiResponse<Meeting>> {
-    const { data } = await apiClient.post<ApiResponse<Meeting>>('/meetings/', payload)
+    const { data } = await apiClient.post<ApiResponse<Meeting>>('/meetings', payload)
     return data
   },
 

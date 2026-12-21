@@ -6,9 +6,22 @@
         "description": "API cho quản lý đào tạo (project, quản lý đồ án)"
     },
     "paths": {
-        "/auth/user/classes": {
+        "/auth/user/{user_id}/permissions": {
             "get": {
-                "operationId": "auth_user_classes_retrieve",
+                "operationId": "auth_user_permissions_retrieve",
+                "summary": "Get user groups and permissions",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "user_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Target user UUID.",
+                        "required": true
+                    }
+                ],
                 "tags": [
                     "auth"
                 ],
@@ -28,16 +41,351 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/StudentClass"
+                                    "$ref": "#/components/schemas/UserPermissionsGetResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Admin permission required"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User not found"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "auth_user_permissions_add",
+                "summary": "Add groups and permissions to user",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "user_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Target user UUID.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserPermissionUpdate"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserPermissionUpdate"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserPermissionUpdate"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "jwtHeaderAuth": []
+                    },
+                    {
+                        "jwtCookieAuth": []
+                    },
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserPermissionsPostResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid permission payload"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Insufficient permission"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User not found"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "auth_user_permissions_replace",
+                "summary": "Replace user groups and permissions",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "user_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Target user UUID.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserPermissionUpdate"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserPermissionUpdate"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserPermissionUpdate"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "jwtHeaderAuth": []
+                    },
+                    {
+                        "jwtCookieAuth": []
+                    },
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserPermissionsPutResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid permission payload"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Insufficient permission"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User not found"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "auth_user_permissions_remove",
+                "summary": "Remove groups and permissions from user",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "user_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Target user UUID.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "security": [
+                    {
+                        "jwtHeaderAuth": []
+                    },
+                    {
+                        "jwtCookieAuth": []
+                    },
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserPermissionsDeleteResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid permission payload"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Insufficient permission"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User not found"
+                    }
+                }
+            }
+        },
+        "/auth/user/classes": {
+            "get": {
+                "operationId": "auth_user_classes_retrieve",
+                "summary": "List student classes",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Page number (1-indexed)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page_size",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Number of items per page (max 100)."
+                    }
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "security": [
+                    {
+                        "jwtHeaderAuth": []
+                    },
+                    {
+                        "jwtCookieAuth": []
+                    },
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StudentClassListResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
                     }
                 }
             },
             "post": {
                 "operationId": "auth_user_classes_create",
+                "summary": "Create a student class",
                 "tags": [
                     "auth"
                 ],
@@ -73,15 +421,35 @@
                     }
                 ],
                 "responses": {
-                    "200": {
+                    "201": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/StudentClass"
+                                    "$ref": "#/components/schemas/StudentClassCreateResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid class data"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Only teachers or admins are allowed"
                     }
                 }
             }
@@ -89,6 +457,7 @@
         "/auth/user/info": {
             "post": {
                 "operationId": "auth_user_info_create",
+                "summary": "Create student or teacher profile for current user",
                 "tags": [
                     "auth"
                 ],
@@ -132,6 +501,26 @@
                             }
                         },
                         "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid profile data"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
                     }
                 }
             }
@@ -140,6 +529,7 @@
             "post": {
                 "operationId": "auth_user_login_create",
                 "description": "Check the credentials and return the REST Token\nif the credentials are valid and authenticated.\nCalls Django Auth login method to register User ID\nin Django session framework\n\nAccept the following POST parameters: username, password\nReturn the REST Framework Token Object's key.",
+                "summary": "Authenticate user and obtain JWT tokens",
                 "tags": [
                     "auth"
                 ],
@@ -180,11 +570,21 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Authenticate"
+                                    "$ref": "#/components/schemas/LoginResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid credentials"
                     }
                 }
             }
@@ -192,6 +592,7 @@
         "/auth/user/me": {
             "get": {
                 "operationId": "auth_user_me_retrieve",
+                "summary": "Get current authenticated user profile",
                 "tags": [
                     "auth"
                 ],
@@ -211,11 +612,81 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/CurrentUser"
+                                    "$ref": "#/components/schemas/CurrentUserResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Authentication credentials were not provided or are invalid"
+                    }
+                }
+            }
+        },
+        "/auth/user/permissions": {
+            "get": {
+                "operationId": "auth_permissions_list",
+                "summary": "List all system permissions",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Page number (1-indexed)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page_size",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Number of items per page (max 100)."
+                    }
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "security": [
+                    {
+                        "jwtHeaderAuth": []
+                    },
+                    {
+                        "jwtCookieAuth": []
+                    },
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PermissionListResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Admin permission required"
                     }
                 }
             }
@@ -223,6 +694,7 @@
         "/auth/user/sign-up": {
             "post": {
                 "operationId": "auth_user_sign_up_create",
+                "summary": "Register a new user account",
                 "tags": [
                     "auth"
                 ],
@@ -259,22 +731,435 @@
                     {}
                 ],
                 "responses": {
-                    "200": {
+                    "201": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Signup"
+                                    "$ref": "#/components/schemas/SignupResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Validation error"
                     }
                 }
             }
         },
-        "/groups/": {
+        "/files": {
+            "get": {
+                "operationId": "files_list",
+                "summary": "List accessible media files",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "meeting",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Filter by meeting UUID."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Page number (1-indexed)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page_size",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Number of items per page (max 100)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "project_task",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Filter by project task UUID."
+                    },
+                    {
+                        "in": "query",
+                        "name": "report",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Filter by report UUID."
+                    },
+                    {
+                        "in": "query",
+                        "name": "student_group",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Filter by student group UUID."
+                    },
+                    {
+                        "in": "query",
+                        "name": "usage",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "avatar",
+                                "general",
+                                "group",
+                                "report",
+                                "task"
+                            ]
+                        },
+                        "description": "Filter by file usage category."
+                    }
+                ],
+                "tags": [
+                    "files"
+                ],
+                "security": [
+                    {
+                        "jwtHeaderAuth": []
+                    },
+                    {
+                        "jwtCookieAuth": []
+                    },
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MediaFileListResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "files_create",
+                "summary": "Upload a media file",
+                "tags": [
+                    "files"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MediaFileUpload"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MediaFileUpload"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtHeaderAuth": []
+                    },
+                    {
+                        "jwtCookieAuth": []
+                    },
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MediaFileUploadResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid file upload"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have permission to upload to this group"
+                    }
+                }
+            }
+        },
+        "/files/{file_id}": {
+            "get": {
+                "operationId": "files_retrieve",
+                "summary": "Get media file metadata",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "file_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Media file UUID.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "files"
+                ],
+                "security": [
+                    {
+                        "jwtHeaderAuth": []
+                    },
+                    {
+                        "jwtCookieAuth": []
+                    },
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MediaFileDetailResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have permission to view this file"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "File not found"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "files_destroy",
+                "summary": "Delete a media file",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "file_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Media file UUID.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "files"
+                ],
+                "security": [
+                    {
+                        "jwtHeaderAuth": []
+                    },
+                    {
+                        "jwtCookieAuth": []
+                    },
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MediaFileDeleteResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have permission to delete this file"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "File not found"
+                    }
+                }
+            }
+        },
+        "/files/{file_id}/download": {
+            "get": {
+                "operationId": "files_download",
+                "summary": "Download or view a media file",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "download",
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "description": "Set to true or 1 to force Content-Disposition attachment download."
+                    },
+                    {
+                        "in": "path",
+                        "name": "file_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Media file UUID.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "files"
+                ],
+                "security": [
+                    {
+                        "jwtHeaderAuth": []
+                    },
+                    {
+                        "jwtCookieAuth": []
+                    },
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "description": "Raw file content"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have permission to access this file"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "File not found or missing from storage"
+                    }
+                }
+            }
+        },
+        "/groups": {
             "get": {
                 "operationId": "groups_retrieve",
+                "summary": "List student groups or retrieve a single group",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "group_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Return a single student group by UUID instead of a paginated list."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Page number (1-indexed)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page_size",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Number of items per page (max 100)."
+                    }
+                ],
                 "tags": [
                     "groups"
                 ],
@@ -294,16 +1179,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/StudentGroups"
+                                    "$ref": "#/components/schemas/StudentGroupListResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have necessary permission"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Student group not found"
                     }
                 }
             },
             "post": {
                 "operationId": "groups_create",
+                "summary": "Create a student group",
                 "tags": [
                     "groups"
                 ],
@@ -339,15 +1245,35 @@
                     }
                 ],
                 "responses": {
-                    "200": {
+                    "201": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/StudentGroups"
+                                    "$ref": "#/components/schemas/StudentGroupCreateResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid student group data"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have necessary permission"
                     }
                 }
             }
@@ -355,6 +1281,34 @@
         "/groups/member": {
             "get": {
                 "operationId": "groups_member_retrieve",
+                "summary": "List group members",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "group_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Filter members by student group UUID."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Page number (1-indexed)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page_size",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Number of items per page (max 100)."
+                    }
+                ],
                 "tags": [
                     "groups"
                 ],
@@ -374,16 +1328,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/GroupMembers"
+                                    "$ref": "#/components/schemas/GroupMemberListResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have necessary permission"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Student group not found"
                     }
                 }
             },
             "post": {
                 "operationId": "groups_member_create",
+                "summary": "Add a student to a group",
                 "tags": [
                     "groups"
                 ],
@@ -423,11 +1398,41 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/GroupMembers"
+                                    "$ref": "#/components/schemas/GroupMemberExistsResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GroupMemberCreateResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid group member data"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have necessary permission"
                     }
                 }
             }
@@ -435,6 +1440,34 @@
         "/groups/tasks": {
             "get": {
                 "operationId": "groups_tasks_retrieve",
+                "summary": "List project tasks",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Page number (1-indexed)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page_size",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Number of items per page (max 100)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "student_group",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Filter tasks by student group UUID."
+                    }
+                ],
                 "tags": [
                     "groups"
                 ],
@@ -454,16 +1487,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ProjectTask"
+                                    "$ref": "#/components/schemas/ProjectTaskListResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have necessary permission"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Student group not found"
                     }
                 }
             },
             "post": {
                 "operationId": "groups_tasks_create",
+                "summary": "Create a project task",
                 "tags": [
                     "groups"
                 ],
@@ -499,20 +1553,52 @@
                     }
                 ],
                 "responses": {
-                    "200": {
+                    "201": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ProjectTask"
+                                    "$ref": "#/components/schemas/ProjectTaskCreateResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid task data"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have necessary permission"
                     }
                 }
             },
             "patch": {
                 "operationId": "groups_tasks_partial_update",
+                "summary": "Partially update a project task",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "task_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Task UUID (can also be supplied as `id` in the request body)."
+                    }
+                ],
                 "tags": [
                     "groups"
                 ],
@@ -551,18 +1637,85 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ProjectTask"
+                                    "$ref": "#/components/schemas/ProjectTaskUpdateResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid task data or missing task id"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have necessary permission"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Task not found"
                     }
                 }
             }
         },
-        "/meetings/": {
+        "/meetings": {
             "get": {
                 "operationId": "meetings_retrieve",
+                "summary": "List meetings",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "group_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Alias for `student_group` query parameter."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Page number (1-indexed)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page_size",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Number of items per page (max 100)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "student_group",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Filter meetings by student group UUID."
+                    }
+                ],
                 "tags": [
                     "meetings"
                 ],
@@ -582,16 +1735,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Meeting"
+                                    "$ref": "#/components/schemas/MeetingListResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have necessary permission"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Group not found"
                     }
                 }
             },
             "post": {
                 "operationId": "meetings_create",
+                "summary": "Create a meeting",
                 "tags": [
                     "meetings"
                 ],
@@ -626,15 +1800,35 @@
                     }
                 ],
                 "responses": {
-                    "200": {
+                    "201": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Meeting"
+                                    "$ref": "#/components/schemas/MeetingCreateResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid meeting data"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have necessary permission"
                     }
                 }
             }
@@ -642,6 +1836,43 @@
         "/meetings/reports": {
             "get": {
                 "operationId": "meetings_reports_retrieve",
+                "summary": "List meeting reports",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "meeting",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Filter reports by meeting UUID."
+                    },
+                    {
+                        "in": "query",
+                        "name": "meeting_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Alias for `meeting` query parameter."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Page number (1-indexed)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page_size",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Number of items per page (max 100)."
+                    }
+                ],
                 "tags": [
                     "meetings"
                 ],
@@ -661,16 +1892,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Report"
+                                    "$ref": "#/components/schemas/ReportListResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have necessary permission"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Meeting not found"
                     }
                 }
             },
             "post": {
                 "operationId": "meetings_reports_create",
+                "summary": "Create a meeting report",
                 "tags": [
                     "meetings"
                 ],
@@ -705,20 +1957,52 @@
                     }
                 ],
                 "responses": {
-                    "200": {
+                    "201": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Report"
+                                    "$ref": "#/components/schemas/ReportCreateResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid report data"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Only students in the group are allowed"
                     }
                 }
             },
             "put": {
                 "operationId": "meetings_reports_update",
+                "summary": "Update a meeting report",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "report_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Report UUID (can also be supplied as `id` in the request body)."
+                    }
+                ],
                 "tags": [
                     "meetings"
                 ],
@@ -757,18 +2041,67 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Report"
+                                    "$ref": "#/components/schemas/ReportUpdateResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid report data or missing report id"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Only students in the group are allowed"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Report not found"
                     }
                 }
             }
         },
-        "/teacher_subjects/": {
+        "/teacher_subjects": {
             "get": {
                 "operationId": "teacher_subjects_retrieve",
+                "summary": "List teacher-subject assignments",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Page number (1-indexed)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page_size",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Number of items per page (max 100)."
+                    }
+                ],
                 "tags": [
                     "teacher_subjects"
                 ],
@@ -788,16 +2121,27 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/TeacherSubject"
+                                    "$ref": "#/components/schemas/TeacherSubjectListResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have necessary permission"
                     }
                 }
             },
             "post": {
                 "operationId": "teacher_subjects_create",
+                "summary": "Assign current teacher to a subject",
                 "tags": [
                     "teacher_subjects"
                 ],
@@ -836,11 +2180,41 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/TeacherSubject"
+                                    "$ref": "#/components/schemas/TeacherSubjectExistsResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TeacherSubjectCreateResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid teacher subject data"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "User does not have necessary permission"
                     }
                 }
             }
@@ -848,6 +2222,25 @@
         "/teacher_subjects/subjects": {
             "get": {
                 "operationId": "teacher_subjects_subjects_retrieve",
+                "summary": "List all subjects",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Page number (1-indexed)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page_size",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Number of items per page (max 100)."
+                    }
+                ],
                 "tags": [
                     "teacher_subjects"
                 ],
@@ -867,16 +2260,27 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Subject"
+                                    "$ref": "#/components/schemas/SubjectListResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
                     }
                 }
             },
             "post": {
                 "operationId": "teacher_subjects_subjects_create",
+                "summary": "Create a subject",
                 "tags": [
                     "teacher_subjects"
                 ],
@@ -911,15 +2315,35 @@
                     }
                 ],
                 "responses": {
-                    "200": {
+                    "201": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Subject"
+                                    "$ref": "#/components/schemas/SubjectCreateResponse"
                                 }
                             }
                         },
                         "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Invalid subject data"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "description": "Only teachers or admins are allowed"
                     }
                 }
             }
@@ -1383,6 +2807,22 @@
     },
     "components": {
         "schemas": {
+            "ApiError": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "errors": {}
+                },
+                "required": [
+                    "message"
+                ]
+            },
             "Authenticate": {
                 "type": "object",
                 "properties": {
@@ -1417,6 +2857,106 @@
                 },
                 "required": [
                     "detail"
+                ]
+            },
+            "CurrentUserResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Success"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/CurrentUser"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "Group": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "name"
+                ]
+            },
+            "GroupMemberCreateResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Member added to group"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/GroupMembers"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "GroupMemberExistsResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Member already in group"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/GroupMembers"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "GroupMemberListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Success"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GroupMembers"
+                        }
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                },
+                "required": [
+                    "data",
+                    "meta"
                 ]
             },
             "GroupMembers": {
@@ -1462,6 +3002,257 @@
                     "user"
                 ]
             },
+            "LoginResponse": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/LoginTokenData"
+                    },
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Login successful"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "LoginTokenData": {
+                "type": "object",
+                "properties": {
+                    "access_token": {
+                        "type": "string"
+                    },
+                    "access_expires": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "refresh_token": {
+                        "type": "string"
+                    },
+                    "refresh_expires": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "user": {
+                        "$ref": "#/components/schemas/CurrentUser"
+                    }
+                },
+                "required": [
+                    "access_expires",
+                    "access_token",
+                    "refresh_expires",
+                    "refresh_token",
+                    "user"
+                ]
+            },
+            "MediaFile": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "original_name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "mime_type": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "size": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "usage": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/UsageEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "owner": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "student_group": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "meeting": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "report": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "project_task": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "download_url": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "description": "Timestamp when the record was created"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "description": "Timestamp when the record was last updated"
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "download_url",
+                    "id",
+                    "meeting",
+                    "mime_type",
+                    "original_name",
+                    "owner",
+                    "project_task",
+                    "report",
+                    "size",
+                    "student_group",
+                    "updated_at",
+                    "usage"
+                ]
+            },
+            "MediaFileDeleteResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "File deleted successfully"
+                    }
+                }
+            },
+            "MediaFileDetailResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Success"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/MediaFile"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "MediaFileListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Success"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MediaFile"
+                        }
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                },
+                "required": [
+                    "data",
+                    "meta"
+                ]
+            },
+            "MediaFileUpload": {
+                "type": "object",
+                "properties": {
+                    "file": {
+                        "type": "string",
+                        "format": "uri",
+                        "writeOnly": true
+                    },
+                    "usage": {
+                        "$ref": "#/components/schemas/UsageEnum"
+                    },
+                    "student_group": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "meeting": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "report": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "project_task": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "file"
+                ]
+            },
+            "MediaFileUploadResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "File uploaded successfully"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/MediaFile"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
             "Meeting": {
                 "type": "object",
                 "properties": {
@@ -1490,9 +3281,85 @@
                     "id"
                 ]
             },
+            "MeetingCreateResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Meeting created successfully"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Meeting"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "MeetingListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Success"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Meeting"
+                        }
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                },
+                "required": [
+                    "data",
+                    "meta"
+                ]
+            },
             "NullEnum": {
                 "enum": [
                     null
+                ]
+            },
+            "PaginationMeta": {
+                "type": "object",
+                "properties": {
+                    "current_page": {
+                        "type": "integer"
+                    },
+                    "total_count": {
+                        "type": "integer"
+                    },
+                    "page_size": {
+                        "type": "integer"
+                    },
+                    "total_page": {
+                        "type": "integer"
+                    },
+                    "has_previous_page": {
+                        "type": "boolean"
+                    },
+                    "has_next_page": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "current_page",
+                    "has_next_page",
+                    "has_previous_page",
+                    "page_size",
+                    "total_count",
+                    "total_page"
                 ]
             },
             "PasswordChange": {
@@ -1614,6 +3481,64 @@
                     }
                 }
             },
+            "Permission": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "codename": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "app_label": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "model": {
+                        "type": "string",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "app_label",
+                    "codename",
+                    "id",
+                    "model",
+                    "name"
+                ]
+            },
+            "PermissionListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Success"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Permission"
+                        }
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                },
+                "required": [
+                    "data",
+                    "meta"
+                ]
+            },
             "ProfileCreate": {
                 "type": "object",
                 "properties": {
@@ -1630,7 +3555,7 @@
                     },
                     "joined_since": {
                         "type": "string",
-                        "format": "date"
+                        "format": "date-time"
                     },
                     "status": {
                         "type": "string"
@@ -1688,6 +3613,70 @@
                     "student_group"
                 ]
             },
+            "ProjectTaskCreateResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Task created successfully"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/ProjectTask"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "ProjectTaskListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Success"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProjectTask"
+                        }
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                },
+                "required": [
+                    "data",
+                    "meta"
+                ]
+            },
+            "ProjectTaskUpdateResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Task updated successfully"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/ProjectTask"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
             "Report": {
                 "type": "object",
                 "properties": {
@@ -1715,6 +3704,70 @@
                     "id"
                 ]
             },
+            "ReportCreateResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Report created successfully"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Report"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "ReportListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Listing report successfully"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Report"
+                        }
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                },
+                "required": [
+                    "data",
+                    "meta"
+                ]
+            },
+            "ReportUpdateResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Report updated successfully"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Report"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
             "RestAuthDetail": {
                 "type": "object",
                 "properties": {
@@ -1726,6 +3779,14 @@
                 "required": [
                     "detail"
                 ]
+            },
+            "RoleEnum": {
+                "enum": [
+                    "Student",
+                    "Teacher"
+                ],
+                "type": "string",
+                "description": "* `Student` - Student\n* `Teacher` - Teacher"
             },
             "Signup": {
                 "type": "object",
@@ -1747,9 +3808,13 @@
                         "type": "string",
                         "writeOnly": true
                     },
-                    "is_teacher": {
-                        "type": "boolean",
-                        "default": false
+                    "role": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RoleEnum"
+                            }
+                        ],
+                        "default": "Student"
                     }
                 },
                 "required": [
@@ -1757,6 +3822,25 @@
                     "full_name",
                     "password",
                     "re_password"
+                ]
+            },
+            "SignupResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Signup successful"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Signup"
+                    }
+                },
+                "required": [
+                    "data"
                 ]
             },
             "StatusEnum": {
@@ -1802,6 +3886,96 @@
                     "graduation_year",
                     "id",
                     "intake_year"
+                ]
+            },
+            "StudentClassCreateResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Student class created successfully"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/StudentClass"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "StudentClassListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Success"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StudentClass"
+                        }
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                },
+                "required": [
+                    "data",
+                    "meta"
+                ]
+            },
+            "StudentGroupCreateResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Successfully added student group"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/StudentGroups"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "StudentGroupListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Success"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StudentGroups"
+                        }
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                },
+                "required": [
+                    "data",
+                    "meta"
                 ]
             },
             "StudentGroups": {
@@ -1875,6 +4049,51 @@
                     "id"
                 ]
             },
+            "SubjectCreateResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Subject created successfully"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Subject"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "SubjectListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Success"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Subject"
+                        }
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                },
+                "required": [
+                    "data",
+                    "meta"
+                ]
+            },
             "TeacherSubject": {
                 "type": "object",
                 "properties": {
@@ -1903,6 +4122,70 @@
                     "id",
                     "subject_name",
                     "teacher"
+                ]
+            },
+            "TeacherSubjectCreateResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Teacher subject assigned successfully"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/TeacherSubject"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "TeacherSubjectExistsResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Teacher subject already exists"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/TeacherSubject"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "TeacherSubjectListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Success"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TeacherSubject"
+                        }
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                },
+                "required": [
+                    "data",
+                    "meta"
                 ]
             },
             "TokenRefresh": {
@@ -1934,6 +4217,17 @@
                     "token"
                 ]
             },
+            "UsageEnum": {
+                "enum": [
+                    "report",
+                    "task",
+                    "group",
+                    "avatar",
+                    "general"
+                ],
+                "type": "string",
+                "description": "* `report` - Report\n* `task` - Task\n* `group` - Group\n* `avatar` - Avatar\n* `general` - General"
+            },
             "UserDetails": {
                 "type": "object",
                 "description": "User model w/o password",
@@ -1953,6 +4247,267 @@
                 "required": [
                     "email",
                     "pk"
+                ]
+            },
+            "UserPermissionUpdate": {
+                "type": "object",
+                "properties": {
+                    "permission_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "group_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            "UserPermissionsData": {
+                "type": "object",
+                "properties": {
+                    "user_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "full_name": {
+                        "type": "string"
+                    },
+                    "groups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Group"
+                        }
+                    },
+                    "user_permissions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Permission"
+                        }
+                    },
+                    "all_permissions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "all_permissions",
+                    "email",
+                    "full_name",
+                    "groups",
+                    "user_id",
+                    "user_permissions"
+                ]
+            },
+            "UserPermissionsDeleteData": {
+                "type": "object",
+                "properties": {
+                    "user_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "full_name": {
+                        "type": "string"
+                    },
+                    "groups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Group"
+                        }
+                    },
+                    "user_permissions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Permission"
+                        }
+                    },
+                    "all_permissions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "all_permissions",
+                    "email",
+                    "full_name",
+                    "groups",
+                    "user_id",
+                    "user_permissions"
+                ]
+            },
+            "UserPermissionsDeleteResponse": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/UserPermissionsDeleteData"
+                    },
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Permissions unlinked from user successfully"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "UserPermissionsGetResponse": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/UserPermissionsData"
+                    },
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Success"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "UserPermissionsPostData": {
+                "type": "object",
+                "properties": {
+                    "user_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "full_name": {
+                        "type": "string"
+                    },
+                    "groups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Group"
+                        }
+                    },
+                    "user_permissions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Permission"
+                        }
+                    },
+                    "all_permissions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "all_permissions",
+                    "email",
+                    "full_name",
+                    "groups",
+                    "user_id",
+                    "user_permissions"
+                ]
+            },
+            "UserPermissionsPostResponse": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/UserPermissionsPostData"
+                    },
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "Permissions linked to user successfully"
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "UserPermissionsPutData": {
+                "type": "object",
+                "properties": {
+                    "user_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "full_name": {
+                        "type": "string"
+                    },
+                    "groups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Group"
+                        }
+                    },
+                    "user_permissions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Permission"
+                        }
+                    },
+                    "all_permissions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "all_permissions",
+                    "email",
+                    "full_name",
+                    "groups",
+                    "user_id",
+                    "user_permissions"
+                ]
+            },
+            "UserPermissionsPutResponse": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/UserPermissionsPutData"
+                    },
+                    "success": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "User permissions updated successfully"
+                    }
+                },
+                "required": [
+                    "data"
                 ]
             }
         },

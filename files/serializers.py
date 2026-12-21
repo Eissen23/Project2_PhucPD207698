@@ -29,7 +29,7 @@ class MediaFileSerializer(serializers.ModelSerializer):
 
     def get_download_url(self, obj) -> str:
         request = self.context.get('request')
-        path = f'/files/{obj.id}/download/'
+        path = f'/files/{obj.id}/download'
         return request.build_absolute_uri(path) if request else path
 
 

@@ -126,7 +126,7 @@ onMounted(async () => {
       <h1 class="text-2xl font-bold tracking-tight">{{ t('subjects.title') }}</h1>
       <p class="text-sm text-muted-foreground">
         {{ t('common.endpoints') }}: <code>/teacher_subjects/subjects</code> &amp;
-        <code>/teacher_subjects/</code>
+        <code>/teacher_subjects</code>
       </p>
     </div>
 

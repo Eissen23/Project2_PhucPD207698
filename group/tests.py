@@ -32,7 +32,7 @@ class GroupApiTests(APITestCase):
         self.client.force_authenticate(user=self.teacher_user)
 
         group_res = self.client.post(
-            '/groups/',
+            '/groups',
             {
                 'project_title': 'Smart Campus',
                 'description': 'IoT platform',
@@ -53,7 +53,7 @@ class GroupApiTests(APITestCase):
         self.assertEqual(member_res.status_code, status.HTTP_201_CREATED)
 
         self.client.force_authenticate(user=self.student_user)
-        student_groups = self.client.get('/groups/')
+        student_groups = self.client.get('/groups')
         self.assertEqual(student_groups.status_code, status.HTTP_200_OK)
         self.assertEqual(len(student_groups.data['data']), 1)
 

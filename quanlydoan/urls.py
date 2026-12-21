@@ -22,15 +22,24 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from files.views import MediaFileListUploadView
+from group.views import StudentGroupsView
+from meetings.views import MeetingsView
+from teach_subject.views import TeacherSubjectsView
+
 urlpatterns = [
     # path("admin/", admin.site.urls), 
     path('auth/user/', include('authentication.urls')),
     path('admin/', admin.site.urls),
     # Api path for verified only
     path('token/', include('dj_rest_auth.urls')),
+    path('teacher_subjects', TeacherSubjectsView.as_view(), name='teach_subject'),
     path('teacher_subjects/', include('teach_subject.urls')),
+    path('meetings', MeetingsView.as_view()),
     path('meetings/', include('meetings.urls')),
+    path('groups', StudentGroupsView.as_view(), name='student_groups'),
     path('groups/', include('group.urls')),
+    path('files', MediaFileListUploadView.as_view(), name='media_file_list_upload'),
     path('files/', include('files.urls')),
 
     #Open api

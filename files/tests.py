@@ -80,7 +80,7 @@ class MediaFilesApiTests(APITestCase):
         pdf = SimpleUploadedFile('my_report.pdf', VALID_PDF_BYTES, content_type='application/pdf')
 
         res = self.client.post(
-            '/files/',
+            '/files',
             {'file': pdf, 'usage': 'report', 'report': str(self.report.id)},
             format='multipart',
         )
@@ -98,33 +98,33 @@ class MediaFilesApiTests(APITestCase):
     def test_file_size_limit_enforced(self):
         self.client.force_authenticate(user=self.student_user)
         oversized = SimpleUploadedFile('big.txt', b'a' * 2048, content_type='text/plain')
-        res = self.client.post('/files/', {'file': oversized, 'usage': 'general'}, format='multipart')
+        res = self.client.post('/files', {'file': oversized, 'usage': 'general'}, format='multipart')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
         empty = SimpleUploadedFile('empty.txt', b'', content_type='text/plain')
-        res_empty = self.client.post('/files/', {'file': empty, 'usage': 'general'}, format='multipart')
+        res_empty = self.client.post('/files', {'file': empty, 'usage': 'general'}, format='multipart')
         self.assertEqual(res_empty.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_mime_type_validation_and_spoof_rejection(self):
         self.client.force_authenticate(user=self.student_user)
 
         disallowed = SimpleUploadedFile('app.exe', FAKE_EXE_BYTES, content_type='application/x-msdownload')
-        res1 = self.client.post('/files/', {'file': disallowed, 'usage': 'general'}, format='multipart')
+        res1 = self.client.post('/files', {'file': disallowed, 'usage': 'general'}, format='multipart')
         self.assertEqual(res1.status_code, status.HTTP_400_BAD_REQUEST)
 
         spoofed = SimpleUploadedFile('fake.pdf', FAKE_EXE_BYTES, content_type='application/pdf')
-        res2 = self.client.post('/files/', {'file': spoofed, 'usage': 'general'}, format='multipart')
+        res2 = self.client.post('/files', {'file': spoofed, 'usage': 'general'}, format='multipart')
         self.assertEqual(res2.status_code, status.HTTP_400_BAD_REQUEST)
 
         valid_png = SimpleUploadedFile('avatar.png', VALID_PNG_BYTES, content_type='image/png')
-        res3 = self.client.post('/files/', {'file': valid_png, 'usage': 'avatar'}, format='multipart')
+        res3 = self.client.post('/files', {'file': valid_png, 'usage': 'avatar'}, format='multipart')
         self.assertEqual(res3.status_code, status.HTTP_201_CREATED)
 
     def test_role_and_permission_for_viewing_downloading_and_deleting(self):
         self.client.force_authenticate(user=self.student_user)
         task_pdf = SimpleUploadedFile('spec.pdf', VALID_PDF_BYTES, content_type='application/pdf')
         upload_res = self.client.post(
-            '/files/',
+            '/files',
             {'file': task_pdf, 'usage': 'task', 'project_task': str(self.task.id)},
             format='multipart',
         )
@@ -133,28 +133,28 @@ class MediaFilesApiTests(APITestCase):
 
         # Unauthenticated cannot view or download
         self.client.force_authenticate(user=None)
-        self.assertEqual(self.client.get(f'/files/{file_id}/').status_code, status.HTTP_401_UNAUTHORIZED)
-        self.assertEqual(self.client.get(f'/files/{file_id}/download/').status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.client.get(f'/files/{file_id}').status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.client.get(f'/files/{file_id}/download').status_code, status.HTTP_401_UNAUTHORIZED)
 
         # Supervising teacher can view & download
         self.client.force_authenticate(user=self.teacher_user)
-        self.assertEqual(self.client.get(f'/files/{file_id}/').status_code, status.HTTP_200_OK)
-        dl_res = self.client.get(f'/files/{file_id}/download/')
+        self.assertEqual(self.client.get(f'/files/{file_id}').status_code, status.HTTP_200_OK)
+        dl_res = self.client.get(f'/files/{file_id}/download')
         self.assertEqual(dl_res.status_code, status.HTTP_200_OK)
         self.assertEqual(b''.join(dl_res.streaming_content), VALID_PDF_BYTES)
 
         # Outsider student & outsider teacher are forbidden
         for outsider in (self.other_student_user, self.other_teacher_user):
             self.client.force_authenticate(user=outsider)
-            self.assertEqual(self.client.get(f'/files/{file_id}/').status_code, status.HTTP_403_FORBIDDEN)
-            self.assertEqual(self.client.get(f'/files/{file_id}/download/').status_code, status.HTTP_403_FORBIDDEN)
-            self.assertEqual(self.client.delete(f'/files/{file_id}/').status_code, status.HTTP_403_FORBIDDEN)
+            self.assertEqual(self.client.get(f'/files/{file_id}').status_code, status.HTTP_403_FORBIDDEN)
+            self.assertEqual(self.client.get(f'/files/{file_id}/download').status_code, status.HTTP_403_FORBIDDEN)
+            self.assertEqual(self.client.delete(f'/files/{file_id}').status_code, status.HTTP_403_FORBIDDEN)
 
         # Outsider cannot upload to another group
         self.client.force_authenticate(user=self.other_student_user)
         intruder_pdf = SimpleUploadedFile('intrude.pdf', VALID_PDF_BYTES, content_type='application/pdf')
         intrude_res = self.client.post(
-            '/files/',
+            '/files',
             {'file': intruder_pdf, 'usage': 'group', 'student_group': str(self.group.id)},
             format='multipart',
         )
@@ -164,7 +164,7 @@ class MediaFilesApiTests(APITestCase):
         media_obj = MediaFile.objects.get(id=file_id)
         disk_path = media_obj.file.path
         self.client.force_authenticate(user=self.student_user)
-        del_res = self.client.delete(f'/files/{file_id}/')
+        del_res = self.client.delete(f'/files/{file_id}')
         self.assertEqual(del_res.status_code, status.HTTP_200_OK)
         self.assertFalse(MediaFile.objects.filter(id=file_id).exists())
         self.assertTrue(MediaFile.all_objects.filter(id=file_id, is_deleted=True).exists())
@@ -176,15 +176,15 @@ class MediaFilesApiTests(APITestCase):
     def test_private_general_file_and_avatar_permissions(self):
         self.client.force_authenticate(user=self.student_user)
         private_txt = SimpleUploadedFile('notes.txt', b'private notes', content_type='text/plain')
-        res_priv = self.client.post('/files/', {'file': private_txt, 'usage': 'general'}, format='multipart')
+        res_priv = self.client.post('/files', {'file': private_txt, 'usage': 'general'}, format='multipart')
         priv_id = res_priv.data['data']['id']
 
         avatar_png = SimpleUploadedFile('me.png', VALID_PNG_BYTES, content_type='image/png')
-        res_ava = self.client.post('/files/', {'file': avatar_png, 'usage': 'avatar'}, format='multipart')
+        res_ava = self.client.post('/files', {'file': avatar_png, 'usage': 'avatar'}, format='multipart')
         ava_id = res_ava.data['data']['id']
 
         # Another authenticated user cannot view private general file, but can view avatar
         self.client.force_authenticate(user=self.other_student_user)
-        self.assertEqual(self.client.get(f'/files/{priv_id}/').status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(self.client.get(f'/files/{ava_id}/').status_code, status.HTTP_200_OK)
-        self.assertEqual(self.client.delete(f'/files/{ava_id}/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get(f'/files/{priv_id}').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get(f'/files/{ava_id}').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.delete(f'/files/{ava_id}').status_code, status.HTTP_403_FORBIDDEN)

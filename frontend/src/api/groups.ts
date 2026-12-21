@@ -12,19 +12,19 @@ import type {
 
 export const groupsApi = {
   async listGroups(): Promise<ApiResponse<StudentGroup[]>> {
-    const { data } = await apiClient.get<ApiResponse<StudentGroup[]>>('/groups/')
+    const { data } = await apiClient.get<ApiResponse<StudentGroup[]>>('/groups')
     return data
   },
 
   async getGroup(groupId: number): Promise<ApiResponse<StudentGroup>> {
-    const { data } = await apiClient.get<ApiResponse<StudentGroup>>('/groups/', {
+    const { data } = await apiClient.get<ApiResponse<StudentGroup>>('/groups', {
       params: { group_id: groupId },
     })
     return data
   },
 
   async createGroup(payload: StudentGroupCreatePayload): Promise<ApiResponse<StudentGroup>> {
-    const { data } = await apiClient.post<ApiResponse<StudentGroup>>('/groups/', payload)
+    const { data } = await apiClient.post<ApiResponse<StudentGroup>>('/groups', payload)
     return data
   },
 

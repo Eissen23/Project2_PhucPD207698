@@ -30,16 +30,16 @@ class TeachSubjectApiTests(APITestCase):
         self.assertEqual(create_subject.status_code, status.HTTP_201_CREATED)
         subject_id = create_subject.data['data']['id']
 
-        assign_res = self.client.post('/teacher_subjects/', {'subject': subject_id}, format='json')
+        assign_res = self.client.post('/teacher_subjects', {'subject': subject_id}, format='json')
         self.assertEqual(assign_res.status_code, status.HTTP_201_CREATED)
 
-        list_res = self.client.get('/teacher_subjects/')
+        list_res = self.client.get('/teacher_subjects')
         self.assertEqual(list_res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(list_res.data['data']), 1)
         self.assertEqual(list_res.data['data'][0]['subject_name'], 'Project II')
 
         self.client.force_authenticate(user=self.student_user)
-        forbidden = self.client.get('/teacher_subjects/')
+        forbidden = self.client.get('/teacher_subjects')
         self.assertEqual(forbidden.status_code, status.HTTP_403_FORBIDDEN)
         subjects_list = self.client.get('/teacher_subjects/subjects')
         self.assertEqual(subjects_list.status_code, status.HTTP_200_OK)
